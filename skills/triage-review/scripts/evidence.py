@@ -77,7 +77,7 @@ PRIOR_GLOBS = ("round-", "review", "postmortem", "handoff", "audit", "findings")
 RUN_DIR = re.compile(r"^\d{4}-\d{2}-\d{2}-")
 RUN_DIR_OUTSIDE_GIT = re.compile(r"^(triage|plan)-\d{4}-\d{2}-\d{2}-")
 # The owner's words and the deliverables. The readings (findings.md, sort-a/b, arbitration.md,
-# lens-*) are left out.
+# lookback.md, lens-*) are left out.
 RUN_FILES = ("sort.md", "owner.md", "owner-late.md", "plan.md", "deposition.md")
 SPEC_ROWS = 40   # per --spec path; past this the listing hands over to `git log -p`
 # Shorter lines (`return x`, `}`) recur without anything being undone. Measured on the

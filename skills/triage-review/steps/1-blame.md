@@ -13,6 +13,10 @@ Establish the unit from the findings, the owner's reference and the work you hol
 each member's absolute path and why it belongs (`references/shared.md` U). The owner may correct
 it; it is not a question. The repository you are running in is the **primary**.
 
+Say **the logical unit of work** with it — a branch, a ticket or a feature group — the same way:
+correctable, not a question (`references/shared.md` S2). `steps/4-route.md` finds the previous
+round by it.
+
 ## The tree
 
 Run `references/shared.md` G1 — nodes 2 and 3. **Survey every member first** with plain
@@ -150,8 +154,8 @@ The one document outside git this skill runs on (`references/contract.md`, *For 
 Artifact*). Anything else outside git — a session transcript included — stops: "not a git
 repository".
 
-- **A unit of one**, the replay; skip *The unit* and *The tree*. `RECORD` is placed as
-  `references/shared.md` K1 says, never in the replay.
+- **A unit of one**, the replay; skip *The unit* and *The tree*, but say the logical unit of work as
+  *The unit* does. `RECORD` is placed as `references/shared.md` K1 says, never in the replay.
 - **Build the replay**: a fresh git repository from `mktemp -d`, one commit per version, message
   its label or `unlabelled`. Date each by its publish time where you hold one, otherwise by the
   nearest later time you hold, keeping the order, and say `publish time not held` in that commit's

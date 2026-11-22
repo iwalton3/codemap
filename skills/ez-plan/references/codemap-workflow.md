@@ -1,5 +1,9 @@
 # Codemap workflow
 
+> **Inert until it is reworked.** Codemap mode was taken out of the deployed planning skills; this
+> file and every shared-mode clause that points here are kept so they do not drift from the skills
+> around them, not to be followed. Run markdown-only.
+
 Read this reference at entry for either skill, then keep its capability/record choices with the run.
 These rules govern durable authority, where questions go and repair closure wherever a step
 says to save an answer or land a fix.

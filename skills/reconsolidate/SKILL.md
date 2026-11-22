@@ -24,6 +24,8 @@ layers (the skill developer: *"We need to discover the system rules levels 1-3 b
 #4 (business rules) and #6 (principles)"*). If it is missing, say so and stop — **unless the
 records repo is cut over** (its rules live in codemap and `docs/rules/` is generated from them):
 then `references/codemap-workflow.md` says where the rules are read and written.
+**Codemap mode is inert until it is reworked**: treat every repo as not cut over, skip
+`references/codemap-workflow.md` and every cut-over clause, and read and write `docs/rules/`.
 
 **Where records live.** Records are under the records repo's `$(git rev-parse --git-common-dir)`,
 never a literal `.git/`: in a linked worktree that is a file, and the records are in the main

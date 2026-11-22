@@ -385,6 +385,42 @@ RETIRED = {
         "2026-10-06-skills-spec-fit",
         "triager.md: /fable-bailout is deprecated pending a rewrite (owner, 2026-10-06: \"nothing should recommend it\")",
     ),
+    "Answer four questions": (
+        "2026-10-22-skills-lessons-deferred",
+        "the coherence check asks five: the fifth reads recorded measurements",
+    ),
+    "Reply in four sections": (
+        "2026-10-22-skills-lessons-deferred",
+        "five sections, one per question",
+    ),
+    "Fixes on fixes, and the explanation is written down": (
+        "2026-10-22-skills-lessons-deferred",
+        "R4's category 1, insufficient buildout: lands, nothing asked",
+    ),
+    "or this round follows a design change": (
+        "2026-10-22-skills-lessons-deferred",
+        "a round after a design change is classified like any other",
+    ),
+    "fail on the claim": (
+        "2026-10-22-skills-lessons-deferred",
+        "red on the claim, shared.md T1",
+    ),
+    "A base from 2 or 3": (
+        "2026-10-26-express-mode",
+        "diagnose.md D7: \"2, 3 or 4\", after the project-named integration branch became step 3",
+    ),
+    "Every base from 2 or 3": (
+        "2026-10-26-express-mode",
+        "diagnose.md D7: \"Every base from 2, 3 or 4\"",
+    ),
+    "its base is `--since`, else the merge-base with `origin/HEAD`": (
+        "2026-10-26-express-mode",
+        "diagnose-1-checkpoint.md points to D7, the one statement of the base order",
+    ),
+    "theirs to say. There is no default.**": (
+        "2026-10-26-express-mode",
+        "triage-review SKILL.md: \"There is no default**, except under express mode\" (shared.md M)",
+    ),
 }
 
 

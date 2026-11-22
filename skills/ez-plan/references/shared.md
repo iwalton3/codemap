@@ -216,9 +216,12 @@ verbatim.
     the numbered findings no item covers.
   - **The round** is the unit — per member its label, absolute path, why it belongs, in-flight
     commit or `none`, and the range the input covered there — and where the input was a review,
-    which review, at which commit, which findings were fixes on fixes. A commit made when a later
-    session resumes the run is appended under its member and says it is a resume-time commit no
-    review covered. For a versioned Artifact, the unit line is its title and URL, the replay's
+    which review, at which commit, which findings were fixes on fixes. It also states **the logical
+    unit of work** — a branch, a ticket or a feature group — at run start like the unit: the owner
+    may correct it, and it is not a question (`K5` finds the previous round by it). And **agents
+    launched**, one line for the run: each agent and why. A commit made when a later session
+    resumes the run is appended under its member and says it is a resume-time commit no review
+    covered. For a versioned Artifact, the unit line is its title and URL, the replay's
     temporary path, in-flight commit `none`, and the range v1..live, with the per-version calls.
   - A prior run's `sort.md` may be appended to with a marked errata, where a later run or a ruling
     corrects something a reader would otherwise act on; neither sorter's words are rewritten. This
@@ -245,6 +248,40 @@ discussion included. How questions are drafted and batched is each skill's own.
   intuition, not on implementation details that could conflict downstream, so pitch questions at
   that altitude, and do not put an edge case in a form whose answer will later be read as an
   invariant.
+- **Q4. What is deployed** is a fact, not a question, where a `CLAUDE.md` in scope states for a
+  repository what counts as deployed, in a line such as `Deployed means: merged into prod` or
+  `Deployed means: a release tag`. Before a question or an option rests on whether a change is live
+  — production data to protect, a deploy window to cover — check it in git against the refs as the
+  local clone holds them (`git merge-base --is-ancestor`, `git tag --contains`), and state what was
+  found, with the ref, instead of asking. It says which code is live, not what production holds: a
+  change no deployed ref contains has written nothing there, but of one that is deployed it says
+  nothing. Without such a line, ask, and never infer it from branch names.
+
+## Express mode
+
+- **M. Express mode** is on only where the user's global `~/.claude/CLAUDE.md` (under Codex, its
+  global `AGENTS.md`) holds this line:
+
+  > For ez-plan/triage-review, the user has opted into express mode.
+
+  A project's `CLAUDE.md` or `AGENTS.md` never turns it on. Without the line it is off, and no
+  agent adds it. It changes only what the main session asks the owner; every agent and every check
+  runs as it does without it. Under it:
+  1. **How to plan** (`ez-plan`'s `Z5`): take the recommendation, say so in one line, and ask
+     nothing; where it is Discuss First, open the discussion.
+  2. **Where to execute** a plan, or a recovery: always recommend, a fresh session where this one
+     has run long by its own judgement of its length (`Z5`'s fourth test) and this one otherwise;
+     follow the recommendation and say so in one line.
+  3. **The goal** (`Z4`, `Z10`): asked once per logical unit of work (`S2`), in the same batch as
+     the first question the run puts anyway, the decision-log question included. A later run on
+     the same unit takes the goal its prior records hold (`K5`) and does not ask it.
+  4. **The decision log** (`Z14`): still asked, in the same batch as the run's other questions;
+     where the run has none, asked alone. It is never printed and passed over.
+
+  Nothing else changes: `Z14`'s decisions for the owner, the other planning questions (`Z10`), a
+  round that does not fit multiple choice going back to discussion (`Z15`), the walls, and `E1`.
+  Each default taken goes into `owner.md` marked *"express mode, not asked"*, as the session's
+  choice and never an owner ruling (`K3`).
 
 ## Records
 
@@ -272,7 +309,8 @@ discussion included. How questions are drafted and batched is each skill's own.
   the owner executing the plan; a ruling taken while the plan is applied is quoted at the site it
   changes instead. It may be appended to with a marked errata on the same terms as `sort.md`; the
   owner's words are never rewritten. A superseded ruling is marked superseded, points to the ruling
-  that replaces it, and says which part of it still stands.
+  that replaces it, and says which part of it still stands. A default express mode took is
+  marked as `M` says.
 - **K4. `handoff.md`** goes in `RECORD`, beside the `plan.md` it exists to produce, and is deleted
   once that plan is implemented, by whoever implements it. It says so at its head. Advisory: where
   the work is done without a plan ever being written, the handoff file should be cleaned up too.
@@ -282,8 +320,31 @@ discussion included. How questions are drafted and batched is each skill's own.
   somebody named its parent — a default or a `CLAUDE.md`'s choice — and `triage-<date>-<slug>` or
   `plan-<date>-<slug>` in the one place nobody did, the current directory of an Artifact run outside
   git. From each prior run: `sort.md`, `owner.md`, `owner-late.md`, `plan.md` and `deposition.md` —
-  never `findings.md`, `clusters.md`, `sort-a.md`, `sort-b.md`, `arbitration.md` or `lens-*.md`. A
-  plan holds the owner's intent, which is what turns an apparent assumption into a ruling.
+  never `findings.md`, `clusters.md`, `sort-a.md`, `sort-b.md`, `arbitration.md`, `lookback.md` or
+  `lens-*.md`. A plan holds the owner's intent, which is what turns an apparent assumption into a
+  ruling.
+  - **The previous round** is the latest earlier `triage-review` run in these stores whose round
+    section names the same logical unit of work (`S2`) — the owner's words (2026-10-22): *"The last
+    round targeting the same logical unit of work."* An `ez-plan` run on a todo list is not a round.
+    It is never inferred from branch names or prose: where none is found, say "no previous round for
+    this unit", so a record that predates the logical-unit line is found only when the owner names
+    it, which they may do when correcting the unit.
+  - **One exception, for `triage-review`'s lookback alone** (its `steps/4-route.md`, *Look back*):
+    it reads the previous round's `findings.md`, to match text, and its `implementation.md` where one
+    exists (a convention neither skill writes). Diagnosis still never reads another run's
+    `findings.md`.
+
+## Checks
+
+- **T1. Red on the claim.** Where the project has tests, a check that a fix or a plan item adds fails
+  first, and fails **on the claim** it checks: a run that finds no test, a test file absent at the
+  old commit, or a failure about something else is not red, and a check that passes at the old
+  commit as well proves nothing about it.
+  - **A test of changed behaviour** is shown red at the old commit.
+  - **A new test guarding code the fix did not change** — a missing or unfailable test, a fixture
+    — is shown red by breaking that code: watch the test fail on the break, restore the code, and
+    write the break down with the check.
+  - **An e2e check is exempt** unless it is the item's only check.
 
 ## Commits
 

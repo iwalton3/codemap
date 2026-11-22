@@ -19,7 +19,11 @@ rules, and `references/shared.md` the rules it shares with `ez-plan`. Where a st
 with any of them, the step file is the defect. **Planning is `ez-plan`'s**: this skill hands a
 round over to it and stops (`references/contract.md` H). **Run under Codex**, read
 `references/shared.md` X1-X2 before step 1: launches use the Delegate Model, and questions become
-a turn that ends on them, or a file the owner marks. **At entry**, read
+a turn that ends on them, or a file the owner marks.
+
+**Codemap mode is inert until it is reworked**: skip every codemap portion of this skill — this
+file's codemap lines, `references/codemap-workflow.md`, and any step's shared-mode clause — and run
+markdown-only. When it is live again: **at entry**, read
 [references/codemap-workflow.md](references/codemap-workflow.md) for capability checks, durable IDs,
 where questions go and independent verification.
 
@@ -59,7 +63,7 @@ Read each file when you reach it, not before. Each ends by naming what comes nex
    clustering by cause, the blind sorter's launch, then blame every finding
 2. `SKILL_DIR/steps/2-sort.md` — the first sort
 3. `SKILL_DIR/steps/3-blind-sort.md` — collect the blind second sort
-4. `SKILL_DIR/steps/4-route.md` — reconcile, write `sort.md`, route
+4. `SKILL_DIR/steps/4-route.md` — reconcile, look back at the previous round, route, write `sort.md`
 
 No diagnosis:
 
@@ -84,4 +88,5 @@ Diagnosis route:
 - **`/ez-plan` is not installed** at the handover → say so and stop: `sort.md` is complete and
   what landed is committed, so the owner can install it and run `/ez-plan --round <RECORD>`.
 - **The owner wants a recovery executed** → that is a separate ask, after they have read the
-  report, and **where it is executed is theirs to say. There is no default.**
+  report, and **where it is executed is theirs to say. There is no default**, except under express
+  mode (`references/shared.md` M).

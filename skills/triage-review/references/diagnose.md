@@ -45,17 +45,27 @@ contract: where a step file disagrees with this file, the step file is the defec
 - **D7.** A git member's window runs from its base to its checkpointed sha. The base, in order:
   1. `--since`, where it names a commit in that member;
   2. else the merge-base with `refs/remotes/origin/HEAD` as last fetched — no fetch is run;
-  3. else, where there is no `origin/HEAD`, remote or not, the merge-base with the branch
-     `init.defaultBranch` names — `master` only where that is unset — where that branch exists
-     locally;
-  4. else — a configured branch missing locally included, where `master` is not tried — the base
-     is open.
+  3. else, where there is no `origin/HEAD`, remote or not, the merge-base with the integration
+     branch the project names — in a `CLAUDE.md` in scope, or as the **Trunk** of `/spec`'s adapter
+     (`docs/specs/_project.md`) — where that branch exists locally or as
+     `refs/remotes/origin/<name>`, as last fetched (owner, 2026-10-26: *"Accept origin/develop
+     too"*);
+  4. else the merge-base with the branch `init.defaultBranch` names — `master` only where that is
+     unset — where that branch exists locally;
+  5. else — a named or configured branch missing locally included, where `master` is not tried —
+     the base is open.
+
+  **A base from 2, 3 or 4 is open as well where the work is plainly a stack or a hotfix** (owner,
+  2026-10-26, for every owner: *"Assume the default branch is the merge base unless the work
+  obviously is a strange situation like a PR stack or hotfix, if so, ask."*): the window takes in
+  another unmerged branch's commits, or the member's branch is `hotfix/*`. The session judges these
+  and states what it saw.
 
   A merge-base that cannot be computed — `origin/HEAD` naming a ref that is gone, or unrelated
-  histories — is `references/shared.md` G2. A base from 2 or 3 that is not older than the fixes is
-  open, except that one equal to the checkpointed sha is open only where a finding's lines are in
+  histories — is `references/shared.md` G2. A base from 2, 3 or 4 that is not older than the fixes
+  is open, except that one equal to the checkpointed sha is open only where a finding's lines are in
   that member (node 4's blame reached a commit there); otherwise the window is empty, valid and
-  stated. Every base from 2 or 3, and every empty window, is stated with how it was found: to the
+  stated. Every base from 2, 3 or 4, and every empty window, is stated with how it was found: to the
   owner at the checkpoint step, and in the triager launch's base description. The replay's base is
   under `references/contract.md`, *For a versioned Artifact*.
 
@@ -72,7 +82,7 @@ contract: where a step file disagrees with this file, the step file is the defec
   have a base start at 14.
 
 **Diagnosis questions.** Nodes 15 and 18 ask under the shared question rules
-(`references/shared.md` Q1-Q3) and these of their own: they come after the deposition (`D1`); and
+(`references/shared.md` Q1-Q4) and these of their own: they come after the deposition (`D1`); and
 `owner.md` reaches the lens readers, so **a question must not carry the review's framing** — quoted
 finding text, finding ids, site lists, group names, counts. The owner has not read the findings, so
 the leak is always the question: state cases in the artifact's own terms. `owner.md` is frozen when

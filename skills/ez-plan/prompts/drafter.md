@@ -25,8 +25,9 @@
 > where two rulings interact or two items collide over one site. Say what *is* before what *should
 > be*. Where a ruling leaves a case unanswered, put that case as a concrete consequence someone can
 > mark wrong, not a finished clause to approve. Mark your own readings as yours. Order the work so
-> that no item invalidates another's sites without saying so. Give every item a check that fails
-> before its own fix, and run it.
+> that no item invalidates another's sites without saying so. Give every item a check that is red
+> on the claim before its own fix, as `SKILL_DIR/references/shared.md` T1 says, and run it. An item
+> that adds a recurring step — a verifier, a review round — states its agent cost per use.
 >
 > **Return** your open choices as draft questions, each with your reading. The session asks them;
 > you do not. It sends you the answers with `SendMessage`, and **you revise the plan yourself**.

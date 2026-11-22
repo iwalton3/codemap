@@ -9,15 +9,17 @@ common directory as this run's durable record. This exception is only the existi
 Read the arguments (`references/contract.md` Z1):
 
 - **`--resume <path>`** — a handoff. `RECORD` is the path's parent directory. Read `handoff.md`,
-  then `sort.md`, `decisions.md`, `owner.md` and any `open-decisions.md` by the paths it names, and
-  every `--spec` path it names. The unit is `sort.md`'s round section.
+  then `sort.md`, `decisions.md`, `owner.md` and any `open-decisions.md` and `lookback.md` by the
+  paths it names, and every `--spec` path it names. The unit is `sort.md`'s round section.
 - **`--round <RECORD>`** — a round `/triage-review` sorted and handed over in this session, or named
-  in a diagnosis relay for a later one. Read `RECORD/sort.md`, `RECORD/owner.md` and
-  `RECORD/open-decisions.md` where it exists, and every `--spec` path passed with it. The unit is
-  `sort.md`'s round section.
+  in a diagnosis relay for a later one. Read `RECORD/sort.md`, `RECORD/owner.md`, and
+  `RECORD/open-decisions.md` and `RECORD/lookback.md` where they exist, and every `--spec` path
+  passed with it. The unit is `sort.md`'s round section.
 - **Anything else** — a todo list, the session's items, or diffuse context. Establish the unit from
-  the work and say it (`references/shared.md` U). `RECORD` is created after the tree survey below,
-  under `plan/` (`references/shared.md` K1), with a slug chosen from the work.
+  the work and say it (`references/shared.md` U), with the logical unit of work — a branch, a
+  ticket or a feature group — said the same way, correctable and not a question
+  (`references/shared.md` S2). `RECORD` is created after the tree survey below, under `plan/`
+  (`references/shared.md` K1), with a slug chosen from the work.
 
 For git runs, on `--resume`/`--round`, validate the retained absolute `RECORD` with
 `python3 SKILL_DIR/scripts/run_record.py --repo REPO --skill ez-plan --record RECORD --resume`

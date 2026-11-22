@@ -1,5 +1,9 @@
 # Codemap workflow
 
+> **Inert until it is reworked.** Codemap mode was taken out of the deployed skills; this file and
+> every cut-over clause that points here are kept so they do not drift from the skill around them,
+> not to be followed. Treat every repo as not cut over.
+
 For a records repo that is **cut over**: `git check-ignore -q docs/rules/INDEX.md` succeeds there,
 so its rules live in codemap's standard and `docs/rules/` is generated from them. The codemap
 skill's *Rules in a cut-over repo* (`codemap/SKILL.md`) is the rule; this is how this skill carries

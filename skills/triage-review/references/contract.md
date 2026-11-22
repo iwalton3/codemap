@@ -1,11 +1,11 @@
 # The contract
 
 What `triage-review` does, what it writes, and who may never see what. The rules it shares with
-`ez-plan` — the unit, the tree and git stops, agents, the groups, the sort, questions, records and
-commits — are in `references/shared.md` and cited by ID; the diagnosis route's own rules are in
-`references/diagnose.md`. The step files carry out all three; where a step file disagrees with
-any of them, the step file is the defect. Keeping this file accurate and free of
-conflict with the skill is a standing obligation, not a tie-break used after the fact.
+`ez-plan` — the unit, the tree and git stops, agents, the groups, the sort, questions, records,
+checks and commits — are in `references/shared.md` and cited by ID; the diagnosis route's own rules
+are in `references/diagnose.md`. The step files carry out all three; where a step file disagrees
+with any of them, the step file is the defect. Keeping this file accurate and free of conflict with
+the skill is a standing obligation, not a tie-break used after the fact.
 
 ## What it is for
 
@@ -29,8 +29,8 @@ flowchart TD
   Q1{{"3 Something objects to committing: owner decides"}}
   B["4 Purpose (documents only); the walls; cluster by cause; the blind sorter launches; blame every finding: fixes on fixes?"]
   S["5 Sort the clusters: two sorters, one blind — group, what settles it, level; arbitrate conflicts"]
-  R{"6 Route"}
-  Q2{{"7 Owner picks: diagnose, or don't"}}
+  R{"6 Look back at the previous round; route"}
+  Q2{{"7 In doubt: owner picks the category — which of these is it?"}}
   L["8 Land settled defects both sorters agree on, red first, outside the plan's reach"]
   H(["H Hand the round to ez-plan in this session: /ez-plan --round RECORD"])
   D["14 Deposition, from memory; evidence pack starts"]
@@ -49,11 +49,13 @@ flowchart TD
   T -- "git does something unexpected: stopped, told" --> E
   Q1 -- "git does something unexpected: stopped, told" --> E
   B --> S --> R
-  R -- "no fixes on fixes" --> L
-  R -- "fixes on fixes, and incomplete work or a design change" --> Q2
-  R -- "fixes on fixes, and a hole the owner is unlikely to know" --> D
-  Q2 -- "don't diagnose" --> L
-  Q2 -- diagnose --> D
+  R -- "no fixes on fixes, no re-raise" --> L
+  R -- "1 insufficient buildout" --> L
+  R -- "3 over-reification: route recorded for ez-plan" --> L
+  R -- "2 incoherent assumptions" --> D
+  R -- "in doubt between categories" --> Q2
+  Q2 -- "1 or 3" --> L
+  Q2 -- "2" --> D
   L --> H
   D --> G --> Y --> TR --> M --> E
 ```
@@ -108,24 +110,39 @@ questions about the artifact are 15 and 18, under `references/diagnose.md`, *Dia
     as any agent here (`references/shared.md` A), is given only what that tie was given, and its
     reply returns verbatim and attributed.
   - Every other disagreement is carried in `sort.md` verbatim, for `ez-plan` to settle.
-- **R4.** No fixes on fixes → land, then hand over. Fixes on fixes and incomplete work, or a design
-  change → ask the owner: diagnose, or don't. The question keeps its altitude, and its answer goes
-  to `sort.md`. Fixes on fixes and a hole — an assumption, an invented requirement — the owner is
-  unlikely to know → diagnose. When in doubt, including work left incomplete because it rests on
-  such a hole, tell the owner the disposition and let them decide the fork.
+- **R4.** No fixes on fixes and no re-raise from the previous round (`steps/4-route.md`, *Look
+  back*) → land, then hand over. Otherwise one of the owner's three categories (2026-10-22), a round
+  that follows a design change classified like any other:
+  1. **Insufficient buildout** — *"We know what we were trying to do, but we missed something we
+     are now aware of. Doesn't need a diagnose."* → land, then hand over; nothing asked.
+  2. **Incoherent assumptions** — *"conflicting assumptions were baked into the code and no one
+     decided them. Needs a diagnose."* → diagnose.
+  3. **Over-reification** — *"We had a good idea, but it keeps breaking and creating exceptions
+     that call for narrower rules, which inevitably conflict."* → land what is settled, then hand
+     over with the route recorded as over-reification and its evidence; `ez-plan` opens on the frame
+     break. Its signals are stated with their evidence, never against a threshold: fixed re-raises
+     from the previous round; findings in the previous round's fixes where those fixes added a
+     narrower rule, exception or guard; clusters piling on one question.
+
+  In doubt between categories — including work left incomplete because it rests on a hole — tell
+  the owner the disposition and let them pick the category (node 7). The question keeps its
+  altitude, and its answer goes to `sort.md`.
 
 **Landing and handing over**
 - **P1.** A fix lands before the handover only when both sorters called it valid and an isolated
   defect — never a pattern, which the plan settles — named what settles it and put it at level 6-8
-  with no level-5 fork, disagree on none of it, and it is outside the files, rules or sections any
-  remaining item touches. Its check fails first, and a fix that grows past what settled it goes to
-  the plan instead. A level-5 change always goes through a plan (the skill developer: *"Level 5 design
-  changes should probably go through a plan"*). Anything that needed the arbitrator is marked
-  **"don't fix early"**, like an item inside that reach, whatever the arbitrator ruled. Each lands
-  in the member that holds its lines, under `references/shared.md` C with `Review-round:`, and is
-  recorded in `sort.md`'s *what landed* (`references/shared.md` S2). Independent bounded
-  verification follows `references/codemap-workflow.md`; this is repair verification, not another
-  review round.
+  with no level-5 fork, disagree on none of it, it re-raises no declined or fixed finding and no
+  previous ruling settles it, and it is outside the files, rules or sections any remaining item
+  touches. Its check is red on the claim (`references/shared.md` T1), and a fix that grows past what
+  settled it goes to the plan instead. A level-5 change always goes through a plan (the skill
+  developer: *"Level 5 design changes should probably go through a plan"*). Anything that needed
+  the arbitrator is marked **"don't fix early"**, like an item inside that reach, whatever the
+  arbitrator ruled; so is a re-raise, declined or fixed, and an item a previous ruling settles, so
+  that neither a ruling is overturned nor a fix that did not hold re-applied without the owner. Each
+  lands in the member that holds its lines, under `references/shared.md` C with `Review-round:`, and
+  is recorded in `sort.md`'s *what landed* (`references/shared.md` S2). Nothing reviews these fixes
+  here: the owner does, after the work lands. In shared mode, independent bounded verification
+  follows `references/codemap-workflow.md`; this is repair verification, not another review round.
 - **H.** After landing, the skill hands the round to `ez-plan` **in the same session** — `/ez-plan
   --round RECORD`, passing on every `--spec` it was given, with any `--decisions` already copied to
   `RECORD/open-decisions.md` — and stops. `ez-plan` settles what it
@@ -178,11 +195,12 @@ git.
 says where each of its claims came from; that is the check.
 
 **1. A reading, verbatim.** Never shown to: the lens readers, except their own; the triager, the
-findings and both raw sorts.
+findings, both raw sorts and `lookback.md`.
 - `findings.md` (`references/shared.md` S2); `clusters.md`, the findings by cause.
 - `sort-a.md` (the session's own sort), `sort-b.md` (the blind sort), `arbitration.md` (the
   arbitrator's reply, a heading per tie).
 - `evidence/` and `evidence-summary.txt`; `lens-a.md`, `lens-b.md`.
+- `lookback.md`, the re-raised findings' texts side by side (`steps/4-route.md`, *Look back*).
 
 **2. The sort** — `sort.md` (`references/shared.md` S2). Never shown to: the lens readers, the blind
 sorter, the arbitrator. This skill writes 7's answer verbatim in it, with the route and why, and

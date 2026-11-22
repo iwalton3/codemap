@@ -40,15 +40,22 @@ the owner's question after the deposition (`steps/diagnose-2-deposition-and-owne
    same way, naming any member already tagged and its tag. Nothing is moved, reset or cleaned. On
    Windows, where `python3` can be the Store stub, run the scripts with `python`.
 
-2. **Resolve each member's window** (`references/diagnose.md` D7): its head is the checkpointed
-   sha; its base is `--since`, else the merge-base with `origin/HEAD` as last fetched (run no
-   fetch), else with the branch `init.defaultBranch` names (`master` only where that is unset)
-   where it exists locally, else open.
+2. **Resolve each member's window**: its head is the checkpointed sha, and its base is found in
+   the order `references/diagnose.md` D7 gives, which is the one statement of it.
 
           git -C REPO symbolic-ref -q refs/remotes/origin/HEAD
+          grep -m1 '\*\*Trunk:\*\*' REPO/docs/specs/_project.md   # or a CLAUDE.md in scope
           git -C REPO config init.defaultBranch      # unset: <name> is master; set: its value, nothing else
           git -C REPO rev-parse -q --verify refs/heads/<name>
-          git -C REPO merge-base <checkpointed sha> <refs/remotes/origin/HEAD or refs/heads/<name>>
+          git -C REPO rev-parse -q --verify refs/remotes/origin/<name>   # project-named only
+          git -C REPO merge-base <checkpointed sha> <refs/remotes/origin/HEAD, refs/heads/<name> or
+            refs/remotes/origin/<name>>
+          git -C REPO for-each-ref --no-merged <base> --merged <checkpointed sha> refs/heads \
+            refs/remotes
+
+   The last lists the branches whose commits are in the window and not in the base: any besides the
+   member's own branch and its upstream is a stack. D7 says when a stack or a hotfix leaves the base
+   open.
 
    A merge-base that cannot be computed — git exits 128 or 1 — stops you as
    `references/shared.md` G2, naming the repository, the command and its output. A Claude

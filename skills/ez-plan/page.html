@@ -113,7 +113,7 @@ details.box[open] summary{margin-bottom:12px}
 // decisions.json — written by ez-plan (steps/3-plan.md, *Plan with Artifact*):
 // {run, goal?, counts:{logged, decisions, toMeasure, landed},
 //  refuted:[{id, title, situation, cites}],
-//  questions:[{id, kind:"goal"|"critical"|"scope"|"not-correct"|"other", title, situation?, reading?,
+//  questions:[{id, kind:"goal"|"critical"|"scope"|"not-correct"|"timing"|"other", title, situation?, reading?,
 //              options?}],   — the planning questions (Z10); reading is the session's, marked as such
 //  decisions:[{id, title, level:"4"|"5"|"open", consequence:"high"|"medium"|"low", who?, dependsOn?,
 //              situation, cites?, options:[{key, label, cost, dependsOnIt?, reading?}], hidden?, round?}],
@@ -121,7 +121,7 @@ details.box[open] summary{margin-bottom:12px}
 // Marks: marks/<id> {pick, words, as, by, problem, note, at}.
 const LEVEL_ORDER = {"4":0,"5":1,"open":2};
 const CONSEQ = {high:0, medium:1, low:2};
-const KIND_LABEL = {goal:"The goal", critical:"What counts as critical", scope:"Scope of a suggestion", "not-correct":"Not correct as written", other:"Planning question"};
+const KIND_LABEL = {goal:"The goal", critical:"What counts as critical", scope:"Scope of a suggestion", "not-correct":"Not correct as written", timing:"Timing", other:"Planning question"};
 const LEVEL_TAG = {"4":["l4","Business rule · level 4"], "5":["l5","Design fork · level 5"], "open":["open","Nothing settles it"]};
 const state = {};
 const ids = [];
@@ -252,7 +252,7 @@ function render(d){
     const s = $("section"); s.append($("h2",null,"First: rules a finding may have broken"), $("p","sub","A finding contradicts one of the project's rules, or trips its falsifier. Everything built on the rule depends on the answer."));
     d.refuted.forEach(x => s.appendChild(ruleCard(x))); main.append(s);
   }
-  const KIND_ORDER = {goal:0, critical:1, scope:2, "not-correct":3, other:4};
+  const KIND_ORDER = {goal:0, critical:1, scope:2, "not-correct":3, timing:4, other:5};
   const qs = (d.questions || []).slice().sort((a,b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9));
   if (qs.length){
     const s = $("section"); s.append($("h2",null,`Questions for the plan · ${qs.length}`), $("p","sub","What the plan is for and how far it reaches. Where the session offers a reading, it is its guess, not yours: confirm it or say it your way."));

@@ -39,6 +39,7 @@ const SKILL_VOCAB = new Set([
   "conformant", "nonconformant", "indeterminate",          // audit outcomes
   "prior", "evidence", "observations", "assertedby",       // record fields
   "fork", "launch", "follows",                              // triage-review / ez-plan prose
+  "report",                                                  // ez-assess: a staged file's label
   "available", "unavailable", "unknown", "unmeasured",      // codemap-workflow capability states
   // the codemap skill: result fields and values, close_finding results, backlog buckets
   "held", "holds", "pending", "refused", "eligible", "receipt", "payload", "effects", "ask", "inspected",

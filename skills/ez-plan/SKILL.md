@@ -15,8 +15,11 @@ and it never reviews its own work.**
 with `triage-review`; the steps cite both by rule ID. Where a step disagrees with either, the
 step is the defect. **Run under Codex**, read `references/shared.md` X1-X2 before step 1: launches use the
 Delegate Model, and questions become a turn that ends on them, or a file the owner marks.
-**At entry**, read [references/codemap-workflow.md](references/codemap-workflow.md) for capability
-checks, durable IDs, where questions go and independent verification.
+**Codemap mode is inert until it is reworked**: skip every codemap portion of this skill — this
+file's codemap lines, `references/codemap-workflow.md`, and any step's shared-mode clause — and run
+markdown-only. When it is live again: **at entry**, read
+[references/codemap-workflow.md](references/codemap-workflow.md) for capability checks, durable IDs,
+where questions go and independent verification.
 
 **The Delegate Model** is the model every agent this skill launches uses. On Claude Code it is the
 user's currently selected model, unless that model is Fable; then use Opus. On Codex it is the
@@ -52,5 +55,6 @@ Read each file when you reach it. Each ends by naming what comes next.
   say so.
 - **Not a git repository**, and not a versioned Artifact round → say "not a git repository" and stop.
 - **The owner wants the plan executed** → a separate ask, after the plan is shown, and **where it is
-  executed is theirs to say.** Whoever implements the plan deletes `RECORD/handoff.md` where the run
+  executed is theirs to say**, except under express mode (`references/shared.md` M).
+  Whoever implements the plan deletes `RECORD/handoff.md` where the run
   left one (`references/shared.md` K4).

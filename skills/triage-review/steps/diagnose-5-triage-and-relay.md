@@ -11,7 +11,8 @@ shell loop or repeated `echo` while it runs is a busy-wait that buys nothing.
 >
 > - repository: `REPO`
 > - window: `<base sha>..<head sha>` (`<what the base is and how it was found: the ref the user
->   named / the merge-base with origin/HEAD (<its target>) / the merge-base with <name>, git's
+>   named / the merge-base with origin/HEAD (<its target>) / the merge-base with <name>, the
+>   integration branch <the CLAUDE.md or the adapter> names / the merge-base with <name>, git's
 >   configured default (init.defaultBranch or built-in) / an empty window, no finding's lines in
 >   this repository / the replay's v1 / the date resolved / the description confirmed>`)
 > - in-flight commit: `<its sha, or "none">` — the stuck session's work in flight, committed before

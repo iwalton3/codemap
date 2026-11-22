@@ -80,6 +80,8 @@ records and `docs/rules/`. If `docs/rules/` exists, read `INDEX.md`, every area 
 **Rejected** list: skip anything ratified or rejected, and propose again only with a new source.
 Discovery is incremental. **Where the records repo is cut over** — its rules live in codemap and
 `docs/rules/` is generated — steps 0, 4 and 6 change: `references/codemap-workflow.md`.
+**Codemap mode is inert until it is reworked**: treat every repo as not cut over, skip
+`references/codemap-workflow.md` and every cut-over clause, and read and write `docs/rules/`.
 
 **Where records live.** The planning records are `triage/` and `plan/` under the records repo's
 `$(git rev-parse --git-common-dir)`, plus every directory a `CLAUDE.md` names for `/triage-review`
@@ -93,7 +95,7 @@ hides these records without an error; use `command grep` or `rg --no-ignore --hi
 search of its `triage/` returns hits before trusting an empty one. A run record never goes under
 `docs/rules/` in a cut-over repo (`references/codemap-workflow.md`).
 
-**1. Areas.** Name the system's areas the way its code and specs do (e.g. *the money plane*, *the
+**1. Areas.** Name the system's areas the way its code and specs do (e.g. *the payments seam*, *the
 invoice system*); where the code names none, coin one and say so, for the owner to rename. An area
 can span repos. Rules that reach every area are **system-wide**.
 

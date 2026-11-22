@@ -8,17 +8,18 @@ nothing yet. This runs for Plan with Questions and Plan with Artifact alike.
 
 Ask the decisions `RECORD/decisions.md` left for the owner, and the planning questions
 (`references/contract.md` Z10): what counts as critical, acceptance, taste and missing requirements,
-and the goal. Nothing in the decision log is asked one by one: print the whole log in your own
-message, grouped by area, one line per item with what settled it, then ask one question: is any of
-it a problem? (`references/contract.md` Z14). An item named comes out of the log and is asked as a
-decision in the next batch. Skip a question only where a discussion — on a planning-only
+the goal, and timing where review of the unit has run long. Nothing in the decision log is asked
+one by one: print the whole log in your own message, grouped by area, one line per item with what
+settled it, then ask one question: is any of it a problem? (`references/contract.md` Z14).
+An item named comes out of the log and is asked as a decision in the next batch. Under express
+mode, the goal and the log question are asked as
+`references/shared.md` M says. Skip a question only where a discussion — on a planning-only
 conversation, the one before `/ez-plan` ran included (`references/contract.md` Z9) — clearly and
 unambiguously ruled it.
 
-Draft the batch, check it against Z10's four checks and `references/shared.md` Q1-Q3, then ask it
-with `AskUserQuestion` (under Codex, `references/shared.md` X2; in shared mode,
-`references/codemap-workflow.md` *Asking* says how the answer is recorded), at most four per call,
-the ones that shape the plan first. Each option carries
+Draft the batch, check it against Z10's four checks and `references/shared.md` Q1-Q4, then ask with
+`AskUserQuestion` (in shared mode, `references/codemap-workflow.md` *Asking* says how the answer
+is recorded), at most four per call, the ones that shape the plan first. Each option carries
 its consequences and what choosing it covers up. Write every question and answer verbatim to
 `RECORD/owner.md`, and say what you decided instead of asking.
 
@@ -28,8 +29,9 @@ The same decisions and planning questions, on a page (`references/contract.md` Z
 **`page.html` at this skill's root (`SKILL_DIR/page.html`) is that page**: copy it, write
 `decisions.json` in the shape its header comment gives — the decisions left with their options and
 costs, `dependsOn` where one waits on another, the rules to raise first, the planning questions as
-`questions` (the goal, what counts as critical, a suggestion's scope, an item not correct as written
-— any reading of yours marked as yours), and the decision log by area — and publish the page with
+`questions` (the goal, unless `references/shared.md` M leaves it unasked; what counts as critical, a
+suggestion's scope, an item not correct as written, timing where review has run long — any reading
+of yours marked as yours), and the decision log by area — and publish the page with
 the JSON as a supporting file and `capabilities: {db: {}, user: {}}`. The page orders decisions by
 ladder position, then consequence, nests dependents under what they depend on, and keeps the log
 collapsed below with a *Problem* button per item. Change the page only where a run shows it wrong.
@@ -56,7 +58,15 @@ goal is the owner's:
   pick;
 - group-1 items inside the plan's reach, and relevant suggestions, are inputs, not requirements;
 - it names its run at its head (`references/shared.md` C), says what already landed, and lists what
-  was decided instead of asked, each with its reason.
+  was decided instead of asked, each with its reason;
+- every check an item adds is red on the claim (`references/shared.md` T1), and an item adding a
+  recurring step — a verifier, a review round — states its agent cost per use; a one-off launch
+  carries none;
+- where its goal says what success looks like — a cost, a count, how a real case behaves — it names
+  the check that measures it, on a real case where one exists, and makes running that check the last
+  step before the work is merged, installed or called done. Work that has not run it reports the goal
+  as unmeasured, never as met. (A plan whose stated success was "one verifier run per round" merged
+  without the check, and its first real round took seven.)
 
 **First, the log form** (`references/contract.md` Z12): where settling left the owner no decision,
 write the plan yourself as the decision log and launch no drafter.
@@ -74,8 +84,10 @@ write the plan yourself as the decision log and launch no drafter.
 ## The coherence check
 
 Launch one agent with `SKILL_DIR/prompts/coherence.md`. Fix in the plan what can be fixed — through
-the drafter where there is one — and append, with a summary, anything it cannot address. Show the
-plan to the owner, complete the choice line (`references/contract.md` Z8), and **stop**.
+the drafter where there is one — and append, with a summary, anything it cannot address. **A plan
+item that contradicts a recorded measurement is never fixed in the plan**: put it to the owner as a
+level-5 fork before the plan is shown — build it anyway, or drop the direction — each with its cost.
+Show the plan to the owner, complete the choice line (`references/contract.md` Z8), and **stop**.
 
 ## The handoff
 

@@ -1,9 +1,9 @@
 # The contract
 
 What `ez-plan` does and what it writes. The rules it shares with `triage-review` — the unit, the
-tree, agents, the groups, the sort, questions, records and commits — are in `references/shared.md`
-and cited by ID. The step files carry out both; where a step file disagrees with either, the step
-file is the defect.
+tree, agents, the groups, the sort, questions, records, checks and commits — are in
+`references/shared.md` and cited by ID. The step files carry out both; where a step file disagrees
+with either, the step file is the defect.
 
 ## What it is for
 
@@ -95,7 +95,8 @@ flowchart TD
   4. **What the agent decided** (`Z14`'s first pass), as counts per level, with those still *to
      measure* counted, with every level-7 change named — an
      approved decision the plan changes — and **the decisions left for the owner**, one line each,
-     level-4 ones marked for whoever holds them. A rule a finding refuted comes first of all.
+     level-4 ones marked for whoever holds them. A rule a finding refuted comes first of all, then,
+     where `sort.md`'s route is over-reification, the frame break (`Z14`).
   5. Counts per group; group 4's count and every suggestion worth attention; group 5 by refutation.
   6. The sentence of counts about the input, verbatim.
   7. Where sorters disagreed in substance, how `Z14` settled it — **reported, never asked here**.
@@ -105,12 +106,13 @@ flowchart TD
   **On input 2 the summary lists every item**, its group and one line, because the owner reads every
   item. Then the opening, in the same message.
 - **Z4. One plan.** If nothing is left for a plan — every item landed, or is group 4 or 5 on a
-  triage round, or the owner declined it in a discussion — stop. On a triage round, suggestions are
-  excluded from planning by default: they are reported, and one enters a plan only where it applies
-  to the plan's goal or to its other items. On input 2 a suggestion is a scope decision, so it is
-  left for a plan. Otherwise one plan, its
-  goal in the owner's words. This gates every ending: the opening is where the work goes, not
-  whether there is any. Where the plan is then executed is the owner's to say; no test decides it.
+  triage round, or the owner declined it in a discussion — stop. Where `sort.md`'s route is
+  over-reification, its frame break (`Z14`) is a decision left, so something always is. On a triage
+  round, suggestions are excluded from planning by default: they are reported, and one enters a plan
+  only where it applies to the plan's goal or to its other items. On input 2 a suggestion is a scope
+  decision, so it is left for a plan. Otherwise one plan, its goal in the owner's words. This gates
+  every ending: the opening is where the work goes, not whether there is any. Where the plan is then
+  executed is the owner's to say, except under express mode (`M`); no test decides it.
 - **Z5. The opening.** Four options, the name the picker's label and the line its description,
   not restated beside the picker:
   - **Discuss First** — *discuss before deciding what to do*;
@@ -124,7 +126,7 @@ flowchart TD
   the owner may still ask for it after a discussion.
 
   Recommend one, in this order — on a handoff, without the fourth test; the session recommends and
-  does not decide:
+  does not decide, except under express mode (`M`):
   1. Would the owner be annoyed by planning machinery for something two turns of discussion and
      *"fix what we agreed on"* would settle → **Discuss First**.
   2. Would the design situation be hard to put as multiple choice, and devolve into a conversation
@@ -216,8 +218,17 @@ flowchart TD
   concrete cases; acceptance, taste and missing-requirement questions; on input 2, the scope of each
   suggestion and a ruling on each item not correct as written; a sorter disagreement `Z14` could
   not settle; and the goal, verbatim, where a derived goal is marked as the session's and
-  offered for correction. Every question is drafted before any in its batch is asked, and the draft
-  is checked against:
+  offered for correction; under express mode the goal is asked as `M` says. **Timing**, where review
+  of this logical unit of work (`S2`) has run long — it has had three or more `triage-review`
+  rounds, this one included where it is one, or more than a day has passed since its first round
+  began (owner, 2026-11-05: *"more than 2 review rounds or more than a day wallclock spent in
+  review"*), measured from that round's record: its earliest commit's time where the record is
+  committed (`K2`), else its `findings.md`'s mtime (owner, 2026-11-05: *"mtime or commit time (if
+  committed) of the first round is fine"*). Say how many rounds and since when, then ask whether
+  time now bounds the scope and, if it does, where the line falls. It is asked once per unit (owner,
+  2026-11-05: *"the question resets by unit, which is usually a branch or PR"*); a later run on the
+  unit takes the answer its prior records hold (`K5`). Every question is drafted before any in its
+  batch is asked, and the draft is checked against:
   1. Can a group of them be answered by one rule or principle? Ask about the rule instead.
   2. Does any have an obviously correct answer the owner is unlikely to rule against? It is not a
      question: decide it at its level and log it (`Z14`). A recommended answer the owner would pick
@@ -257,14 +268,15 @@ flowchart TD
     Where unsure, launch the drafter — on a planning-only conversation, draft the full plan
     yourself (`Z9`).
   - **Form:** the session writes `plan.md` itself: per item the sites, the command, the fix, what
-    settled it, and the check that fails before it, grouped by area.
-  - **The coherence check still runs**, and the goal is still asked.
+    settled it, and its check (`T1`), grouped by area.
+  - **The coherence check still runs**, and the goal is still asked, as `M` says under express
+    mode.
 - **Z13. The handoff** carries the run's state, not the procedure: the resumed session loads this
-  skill. It holds `sort.md`, `decisions.md`, `owner.md` and any `open-decisions.md` by path, what
-  landed, any `--spec` paths, what a discussion settled, and the session's own summaries marked as
-  its own; it says at its head how it is resumed, that it is deleted once the plan is implemented,
-  and that it should be cleaned up too where the work is done without a plan (`K4`). A later handoff
-  from the same run appends to it.
+  skill. It holds `sort.md`, `decisions.md`, `owner.md` and any `open-decisions.md` and
+  `lookback.md` by path, what landed, any `--spec` paths, what a discussion settled, and the
+  session's own summaries marked as its own; it says at its head how it is resumed, that it is
+  deleted once the plan is implemented, and that it should be cleaned up too where the work is done
+  without a plan (`K4`). A later handoff from the same run appends to it.
 - **Z14. Settling.** Every item that reaches the plan is either decided by the agent and logged, or
   made a decision for the owner, by its level (`L`), in two passes (the skill developer: *"I agree
   with the split plan"*):
@@ -287,16 +299,22 @@ flowchart TD
   - **The agent decides and logs**, with what settled it: an item at level 8 or 7 that a rule, a
     principle, a sibling or its own check settles — a level-7 change named as one; an item within a
     cited principle (6); a defect pattern with no level-5 fork, at every site or where its cause is;
-    an arbitrated item, where the verdict settled what the arbitrator was asked. None of these is
-    asked. **The verdict settles only its tie** — valid or not, one cause or two, isolated or
-    pattern — and a level-5 fork in the fix still goes to the owner (the skill developer: *"Level 5
-    forks go to me"*).
+    an arbitrated item, where the verdict settled what the arbitrator was asked; an item `sort.md`
+    marks `settled by <run>'s ruling`, citing that ruling. None of these is asked. **The verdict
+    settles only its tie** — valid or not, one cause or two, isolated or pattern — and a level-5
+    fork in the fix still goes to the owner (the skill developer: *"Level 5 forks go to me"*).
   - **The owner decides**: a level-5 fork, put as the fork — each option, what it costs, what
     depends on it, none the default; anything touching a level-4 rule, marked for whoever holds it
     in the project's chain of command (where the project's rules are not written by hand, what they
-    rule is drafted there in their words: `references/codemap-workflow.md`, *The rules*); an item
-    nothing settles after measuring; and first, a rule a finding refuted or whose falsifier it
-    tripped.
+    rule is drafted there in their words: `references/codemap-workflow.md`, *The rules*); an item nothing settles after measuring; and first, a rule a
+    finding refuted or whose falsifier it tripped.
+  - **Where `sort.md`'s route is over-reification** (`triage-review`'s R4), the first decision after
+    a refuted rule is **the frame break**, a level-5 fork: *why does this keep breaking?*, with the
+    route's evidence and three options, each with its cost and none the default — scrap the design;
+    re-rule a more global invariant; or neither, more effort at the sites (owner, 2026-10-22: *"we
+    need to spend more effort or maybe break the frame here"*). An item carried as "may overturn
+    `<run>`'s ruling" and a fixed re-raise are the owner's decisions too, never log entries, each
+    put with both texts from `lookback.md` written out (`Q1`), so the owner can mark a false match.
   - **Open decisions** a round brought (`open-decisions.md`, O1..On) are settled like any item: one
     a rule, principle, sibling or check settles is logged; the rest are the owner's.
   - A conflict with a level 1-3 rule makes the item, or the plan, wrong. It is never a question.
@@ -306,8 +324,10 @@ flowchart TD
     probably be included in the artifact or presented along with a question of if there are any
     problems"*): on the page, below the decisions; with questions, **printed in the session's own
     message**, grouped by area, followed by one question asking whether any of it is a problem —
-    a question's text holds about eight items before the UI breaks, and loses line endings (the skill developer, who would revisit this if printed logs start being summarised away). An item the
-    owner names comes out of the log and becomes a decision.
+    a question's text holds about eight items before the UI breaks, and loses line endings (the skill
+    developer, who would revisit this if printed logs start being summarised away). Under express
+    mode that question is asked as `M` says. An item the owner names comes out of the log and
+    becomes a decision.
   - **On resume, `decisions.md` is kept**: only what changed since — a ruling, a commit touching an
     item's sites, a rule or principle added — is settled again (the skill developer, "Agreed").
   - On input 2 the owner reads every item anyway, so the log is in the summary; nothing in it lands
@@ -316,11 +336,11 @@ flowchart TD
   batches (the skill developer: *"the questions aren't forced into batches of 4, so I can read other
   questions or answer in order if I think a frame break is needed. Discussion about the plan is also
   possible because the skill yields while the artifact is presented and being filled out"*).
-  - **Order:** by ladder position, then consequence; a decision that depends on another sits under
-    it, marked. Each carries its options with their costs and an empty box for the owner's words.
-    The planning questions (`Z10`) go on it as question cards, the goal first, any reading of the
-    session's marked as its own (the skill developer, "Agreed"). The decision log sits below,
-    collapsed.
+  - **Order:** by ladder position, then consequence, so a level-4 decision shows above an
+    over-reification round's frame break (owner, 2026-10-22: *"Probably fine"*); a decision that
+    depends on another sits under it, marked. Each carries its options with their costs and an empty
+    box for the owner's words. The planning questions (`Z10`) go on it as question cards, the goal
+    first unless `M` leaves it unasked, any reading of the session's marked as its own (the skill developer, "Agreed"). The decision log sits below, collapsed.
   - **The skill yields** while the page is open. When the owner says it is done, read the marks; add
     the questions the answers raised, hide those another answer settled, with the reason, and
     republish to the same page — marks persist. Repeat until nothing is open.

@@ -15,12 +15,15 @@ and waits for the second pass in `steps/3-plan.md`.
    together. The raw `sort-a.md` and `sort-b.md` go to nothing downstream of the arbitrator. Where
    two fixes still both work, apply the owner's tie-break as Z14 quotes it; where it needs a
    measurement, mark the item *to measure*.
-2. **Decide and log** what is settled at levels 6-8, defect patterns without a level-5 fork, and
-   arbitrated items without one (a verdict settles only its tie) — each with what settled it, the
-   level, and the check that will fail first. Name every level-7 change.
+2. **Decide and log** what is settled at levels 6-8, defect patterns without a level-5 fork,
+   arbitrated items without one (a verdict settles only its tie), and items `sort.md` marks as
+   settled by a previous round's ruling — each with what settled it, the level, and its check, red
+   on the claim (`references/shared.md` T1). Name every level-7 change.
 3. **Make a decision for the owner** of each level-5 fork (every option with its cost and what
    depends on it, none the default), anything touching a level-4 rule (marked for who holds it),
-   and anything nothing settles. A rule a finding refuted goes first.
+   and anything nothing settles, and every item `sort.md` carries as "may overturn `<run>`'s
+   ruling" or as a fixed re-raise. A rule a finding refuted goes first; then, where `sort.md`'s
+   route is over-reification, the frame break, as `references/contract.md` Z14 puts it.
 
 Write the result to `RECORD/decisions.md`: the log, by level, then the decisions left. Commit it as
 the record is committed (`references/shared.md` K2).
@@ -31,8 +34,9 @@ Write it as `references/contract.md` Z3 lists, for someone who has not read the 
 list or the session's items, list every item. On a handoff, summarise the state the handoff carries
 and what has landed since.
 
-**If nothing is left for a plan, say so and stop** (`references/contract.md` Z4). The opening was
-never offered, so write this session's choice line in one act: nothing left for a plan (Z8).
+**If nothing is left for a plan, say so and stop** (`references/contract.md` Z4); an
+over-reification route's frame break is always left. The opening was never offered, so write this
+session's choice line in one act: nothing left for a plan (Z8).
 
 ## The opening
 
@@ -42,7 +46,8 @@ this session's priors where a drafter runs, but shares a context that may alread
 lets the owner answer in any order and talk while they do, but is a page to open and a round trip
 per pass; a new session is dedicated and resumable, but is a second session to drive and carries
 only what was written down. Then put the options with `AskUserQuestion` — the names as labels, the
-lines as descriptions, not restated in the message. On a handoff, without Plan Later.
+lines as descriptions, not restated in the message. On a handoff, without Plan Later. **Under
+express mode the opening is not asked** (`references/shared.md` M).
 
 **Write the choice to `RECORD/sort.md` as soon as it is taken**, before anything else — the first
 act of this session's choice line (`references/contract.md` Z8).
