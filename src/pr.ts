@@ -294,6 +294,29 @@ export function fetchPrMeta(ref: PrRef, opts: { fresh?: boolean } = {}): PrMeta 
   } catch (e) { return { error: `could not parse gh output: ${(e as Error).message}` }; }
 }
 
+export type PrLookup = (ref: PrRef) => PrMeta | { error: string };
+const askGh: PrLookup = (ref) => fetchPrMeta(ref);
+/**
+ * Failed answers, remembered for `META_TTL_MS` as `fetchPrMeta` remembers good ones: a read
+ * that lists several pull requests, offline, otherwise spawns `gh` for each of them on every
+ * load. Keyed by the lookup, so a test's stub never answers for another test's in this
+ * one-process suite; production shares `askGh`'s.
+ */
+const failedLookups = new WeakMap<PrLookup, Map<string, { at: number; error: string }>>();
+
+/** `lookup(ref)` (default: `gh`), with a failure cached. For reads that tolerate "unknown". */
+export function lookupPrMeta(ref: PrRef, lookup: PrLookup = askGh): PrMeta | { error: string } {
+  let failed = failedLookups.get(lookup);
+  if (!failed) failedLookups.set(lookup, failed = new Map());
+  const key = `${ref.owner.toLowerCase()}/${ref.repo.toLowerCase()}#${ref.number}`;
+  const hit = failed.get(key);
+  if (hit && Date.now() - hit.at < META_TTL_MS) return { error: hit.error };
+  const got = lookup(ref);
+  if ("error" in got) failed.set(key, { at: Date.now(), error: got.error });
+  else failed.delete(key);
+  return got;
+}
+
 /** How many open PRs the inbox lists. `listOpenPrs` asks for one more to know whether there ARE more. */
 export const OPEN_PR_CAP = 50;
 

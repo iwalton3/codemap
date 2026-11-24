@@ -189,3 +189,17 @@ test("C10a: a link or unlink that could not be materialized is recorded, with a 
     } finally { undo(); }
   } finally { w.cleanup(); }
 });
+
+test("C12: a failed partner lookup is asked once across reads, not once per read", async () => {
+  const w = await workspace();
+  try {
+    await shared.linkPrs(w.api.path, "7", WEB);
+    let calls = 0;
+    const failing = () => { calls++; return { error: "gh: offline" }; };
+    for (let i = 0; i < 2; i++) {
+      const r = await shared.prLinks(w.api.path, "7", { universes: w.universes, lookup: failing }) as any;
+      assert.equal(r.links[0].lookupError, "gh: offline", "the cached failure still says why");
+    }
+    assert.equal(calls, 1);
+  } finally { w.cleanup(); }
+});

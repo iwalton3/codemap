@@ -35,7 +35,7 @@ import { join } from "node:path";
 import { ISO_DATE, parseAsOf, type BugWitness } from "./schema.js";
 import { witnessDrift, realDrift } from "./reviews.js";
 import { originSlug, headCommit, currentBranch, isAncestor, defaultBranch, revParse, trunkBase, hasObject, branchHead, trunkRef, ORIGIN_SPELLING } from "./git.js";
-import { prIsMerged, prMergedAt, mergedAfter, landingOf, knownPrHead, prHeadForFinding, fetchPrMeta, parsePrRef, type PrMeta } from "./pr.js";
+import { prIsMerged, prMergedAt, mergedAfter, landingOf, knownPrHead, prHeadForFinding, lookupPrMeta, parsePrRef, type PrLookup } from "./pr.js";
 import { fetchReviewThreads, type GhRunner } from "./pr-push.js";
 import { pullLinear } from "./sidecar.js";
 import { ensureSidecar, sync as sidecarSync, receive as sidecarReceive, readManifests, checkPeers, currentManifest, sidecarLineage, isSameSidecar } from "./sidecar.js";
@@ -1966,25 +1966,29 @@ async function reviewMarksByTarget(root: string): Promise<Map<string, ReviewMark
 
 /**
  * The PR page's read: each reviewer's mark on `pr`, stale against the head now. `head` is the
- * caller's when it has one (the page's own pull request); otherwise `gh`, else the fetched ref,
- * else unknown.
+ * caller's when it has one (the page's own pull request); otherwise a live lookup (`lookup`,
+ * `gh` outside tests), else unknown. A branch has no live head, so its marks read unknown.
  */
-export async function prReviewMarks(root: string, pr: number | string, opts: { head?: string | null } = {}): Promise<{ marks: ShownMark[]; head: string | null } | { error: string }> {
+export async function prReviewMarks(
+  root: string, pr: number | string, opts: { head?: string | null; lookup?: PrLookup } = {},
+): Promise<{ marks: ShownMark[]; head: string | null } | { error: string }> {
   const t = reviewTargetKey(root, pr);
   if ("error" in t) return t;
   // `null` is an answer (the caller asked and nobody knew); only `undefined` means "go and ask".
-  const head = opts.head !== undefined ? opts.head : currentPrHead(root, t.key);
+  const head = opts.head !== undefined ? opts.head : currentPrHead(root, t.key, opts.lookup);
   return { marks: marksOn(root, await allMarks(root), t.key).map((m) => shown(m, head)), head };
 }
 
-/** A pull request's head now, without snapshotting anything. Null when nothing can say. */
-function currentPrHead(root: string, pr: string): string | null {
+/**
+ * A pull request's head now, without snapshotting anything: a LIVE answer or null. Never the
+ * head this process last saw or the fetched `origin/pr/N` — either can be behind a push, and
+ * a mark compared with an old head reads "current" when it is not.
+ */
+function currentPrHead(root: string, pr: string, lookup?: PrLookup): string | null {
   const slug = originSlug(root);
-  if (slug && /^\d+$/.test(pr)) {
-    const meta = fetchPrMeta({ ...slug, number: Number(pr) });
-    if (!("error" in meta)) return meta.headSha;
-  }
-  return knownPrHead(root, pr);
+  if (!slug || !/^\d+$/.test(pr)) return null;
+  const meta = lookupPrMeta({ ...slug, number: Number(pr) }, lookup);
+  return "error" in meta ? null : meta.headSha;
 }
 
 /** Marks for a page of pull requests whose heads the caller already holds (the inbox). One read. */
@@ -2074,27 +2078,24 @@ export async function unlinkPrs(root: string, x: string, y: string, opts: Via = 
 /** A number cannot reach `prReviewMarks`' error arm; this says so once rather than casting. */
 const marksIn = (r: Awaited<ReturnType<typeof prReviewMarks>>): ShownMark[] => ("error" in r ? [] : r.marks);
 
-type PrLookup = (ref: { owner: string; repo: string; number: number }) => PrMeta | { error: string };
-
 /**
  * The pull requests linked to `pr`, each with its title and state (or `unresolved` when `gh`
  * cannot look it up — the link is still shown), which must merge first, and its review marks
  * when its repository is a universe in this workspace (`universes`); otherwise it says it
- * cannot know. `lookup` is `fetchPrMeta` outside tests.
+ * cannot know. `lookup` is `gh` outside tests; a failed one is cached (`lookupPrMeta`).
  */
 export async function prLinks(root: string, pr: string, opts: { universes?: { id: string; path: string }[]; lookup?: PrLookup } = {}) {
   const self = resolvePrId(root, pr);
   if (typeof self !== "string") return self;
   const cfg = resolveSidecar(root);
   if (!cfg) return { pr: self, links: [], shared: false as const };
-  const lookup = opts.lookup ?? ((r) => fetchPrMeta(r));
   const links = [];
   for (const l of await readPrLinksCached(root, cfg)) {
     if (l.a !== self && l.b !== self) continue;
     const partner = l.a === self ? l.b : l.a;
     const [repoPart, num] = partner.split("#") as [string, string];
     const [owner, repo] = repoPart.split("/") as [string, string];
-    const meta = lookup({ owner, repo, number: Number(num) });
+    const meta = lookupPrMeta({ owner, repo, number: Number(num) }, opts.lookup);
     const found = "error" in meta ? null : meta;
     const sibling = (opts.universes ?? []).find((u) => {
       const s = originSlug(u.path);

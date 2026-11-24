@@ -339,3 +339,40 @@ test("C10a: a review link that could not be materialized is recorded, with a war
     } finally { undo(); }
   } finally { r.cleanup(); }
 });
+
+/** A repo whose origin names GitHub (never fetched), with every `gh` spawn pointed nowhere. */
+async function githubRepo() {
+  const r = await repo();
+  gitIn(r.root, "remote", "add", "origin", "https://github.com/acme/api.git");
+  const before = process.env.CODEMAP_GH;
+  process.env.CODEMAP_GH = join(r.root, "no-such-gh");
+  return { ...r, cleanup: () => {
+    if (before === undefined) delete process.env.CODEMAP_GH; else process.env.CODEMAP_GH = before;
+    r.cleanup();
+  } };
+}
+
+test("C3: a failed live lookup reads unknown, never fresh from a fetched ref", async () => {
+  const r = await githubRepo();
+  try {
+    await shared.markReviewRan(r.root, "12", { headSha: r.first });
+    gitIn(r.root, "update-ref", "refs/remotes/origin/pr/12", r.first);
+    const failing = () => ({ error: "gh: offline" });
+    const got = await shared.prReviewMarks(r.root, "12", { lookup: failing }) as any;
+    assert.equal(got.head, null);
+    assert.equal(got.marks[0].stale, null);
+    const live = await shared.prReviewMarks(r.root, "12", { lookup: () => ({ headSha: r.first }) as any }) as any;
+    assert.equal(live.marks[0].stale, false, "a live answer is used");
+  } finally { r.cleanup(); }
+});
+
+test("C12: a failed head lookup is asked once across reads", async () => {
+  const r = await githubRepo();
+  try {
+    await shared.markReviewRan(r.root, "12", { headSha: r.first });
+    let calls = 0;
+    const failing = () => { calls++; return { error: "gh: offline" }; };
+    for (let i = 0; i < 2; i++) await shared.prReviewMarks(r.root, "12", { lookup: failing } as any);
+    assert.equal(calls, 1);
+  } finally { r.cleanup(); }
+});
