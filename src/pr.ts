@@ -294,12 +294,24 @@ export function fetchPrMeta(ref: PrRef, opts: { fresh?: boolean } = {}): PrMeta 
   } catch (e) { return { error: `could not parse gh output: ${(e as Error).message}` }; }
 }
 
+/** How many open PRs the inbox lists. `listOpenPrs` asks for one more to know whether there ARE more. */
+export const OPEN_PR_CAP = 50;
+
 /** Open PRs for a repo, newest first — the "what's on my plate" list. */
-export function listOpenPrs(repoSlug: string): { prs: PrMeta[] } | { error: string } {
-  const r = gh(["pr", "list", "--repo", repoSlug, "--state", "open", "--limit", "50", "--json", PR_LIST_FIELDS]);
+export function listOpenPrs(repoSlug: string): { prs: PrMeta[]; truncated: boolean } | { error: string } {
+  const r = gh(["pr", "list", "--repo", repoSlug, "--state", "open", "--limit", String(OPEN_PR_CAP + 1), "--json", PR_LIST_FIELDS]);
   if (!r.ok) return { error: `gh pr list failed: ${r.err || "unknown error"}` };
+  return parseOpenPrList(r.out);
+}
+
+/**
+ * `gh pr list` output → the inbox. Asked for `OPEN_PR_CAP + 1` rows, so a full extra row is
+ * how "showing the newest 50" is known rather than guessed: an "oldest first" over a capped
+ * list is the oldest of the newest, and the page has to say so.
+ */
+export function parseOpenPrList(out: string): { prs: PrMeta[]; truncated: boolean } | { error: string } {
   try {
-    const prs = JSON.parse(r.out).map((j: any) => ({
+    const all: PrMeta[] = JSON.parse(out).map((j: any) => ({
       number: j.number, url: j.url, title: j.title, author: j.author?.login ?? "?",
       baseRef: j.baseRefName, headRef: j.headRefName, baseSha: j.baseRefOid, headSha: j.headRefOid,
       draft: !!j.isDraft, state: j.state, createdAt: j.createdAt, updatedAt: j.updatedAt,
@@ -307,7 +319,7 @@ export function listOpenPrs(repoSlug: string): { prs: PrMeta[] } | { error: stri
       commits: 0, // not queried for lists — see PR_LIST_FIELDS
       source: "gh" as const,
     }));
-    return { prs };
+    return { prs: all.slice(0, OPEN_PR_CAP), truncated: all.length > OPEN_PR_CAP };
   } catch (e) { return { error: `could not parse gh output: ${(e as Error).message}` }; }
 }
 

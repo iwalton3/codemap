@@ -1,5 +1,6 @@
 import { mountQuestionnairePopup } from './questionnaire-popup.js';
 import { repairPresentation } from './repair-presentation.js';
+import { PR_ORDERS, orderPrs, loadPrOrder, savePrOrder } from './pr-order.js';
 /**
  * codemap web UI — router-driven pages over the JSON API (src/serve.ts).
  * Read-only exploration; documenting happens through the agent/MCP.
@@ -48,6 +49,8 @@ import {
  * @typedef {import('./core.js').ApiMap} ApiMap
  */
 const dashUrl = (u) => `/u/${u}/`;
+/** `window.localStorage` itself throws when site data is blocked, before any getItem. */
+const storageOrNull = () => { try { return window.localStorage; } catch { return null; } };
 const treeUrl = (u, prefix) => `/u/${u}/tree/` + (prefix ? prefix + '/' : '');
 const goTree = (u, prefix) => go(treeUrl(u, prefix));
 const nodeUrl = (u, id) => `/u/${u}/node/${id}/`;
@@ -395,7 +398,7 @@ defineComponent('md-content', MdContent);
  * @type {ViewLink[]}
  */
 const VIEW_LINKS = [
-  ['nodes', u => nodesUrl(u)], ['bugs', u => bugsUrl(u)], ['orphans', u => orphansUrl(u)],
+  ['dashboard', u => dashUrl(u)], ['nodes', u => nodesUrl(u)], ['bugs', u => bugsUrl(u)], ['orphans', u => orphansUrl(u)],
   ['diff', u => diffUrl(u)], ['shared', u => sharedHubUrl(u)], ['backlog', u => backlogUrl(u)], ['decisions', u => decisionsUrl(u)], ['topics', u => topicsUrl(u)], ['PRs', u => prsUrl(u), 'prs'],
 ];
 
@@ -469,6 +472,17 @@ const viewMenu = (label, links, uni, u) => {
 // unknown-yet (nav still loading) hides it so a link can't flash and vanish, while
 // a payload with no `views` at all shows everything rather than hiding the UI.
 const viewEnabled = (uni, gate) => !gate || (!!uni && (!uni.views || !!uni.views[gate]));
+/**
+ * Where "go to this universe" goes: the PR inbox when it has a GitHub origin, else the
+ * dashboard. Stricter than `viewEnabled` on purpose — a universe with no `views` yet
+ * (not initialized) has nothing to show in an inbox. `/u/:u/` stays the dashboard.
+ * @param {string|{id: string, views?: Record<string, boolean>}} uni
+ */
+const homeUrl = (uni) => {
+  const id = typeof uni === 'string' ? uni : uni.id;
+  const o = typeof uni === 'string' ? nav.state.universes.find(x => x.id === uni) : uni;
+  return o && o.views && o.views.prs ? prsUrl(id) : dashUrl(id);
+};
 
 /** The universe the header's links point at — current, else the first known one. */
 const headerUniverse = (n) => n.current || (n.universes[0] && n.universes[0].id) || '';
@@ -566,7 +580,7 @@ class CodemapHeader extends Component {
     const cur = n.universes.find(x => x.id === n.current) || n.universes[0];
     return html`<header>
       <a class="brand" href="${href('/')}">codemap</a>
-      <div class="uni">${each(n.universes, u => html`<a class="${u.id === n.current ? 'active' : ''}" href="${href(dashUrl(u.id))}">${u.id}<span class="n">${u.anchors ?? '–'}</span></a>`)}</div>
+      <div class="uni">${each(n.universes, u => html`<a class="${u.id === n.current ? 'active' : ''}" href="${href(homeUrl(u))}">${u.id}<span class="n">${u.anchors ?? '–'}</span></a>`)}</div>
       ${each(VIEW_LINKS.filter(l => viewEnabled(cur, l[2])), l => html`<a class="viewlink" href="${href(l[1](headerUniverse(n)))}">${l[0]}</a>`, l => l[0])}
       ${viewMenu('graph', GRAPH_LINKS, cur, headerUniverse(n))}
       ${viewMenu('standard', STANDARD_LINKS, cur, headerUniverse(n))}
@@ -647,7 +661,7 @@ class HomePage extends Component {
   async mounted() {
     await nav.load();
     const p = nav.state.universes.find(u => u.primary) || nav.state.universes[0];
-    if (p) go(dashUrl(p.id));
+    if (p) go(homeUrl(p));
   }
   template() { return html`<main><div class="loading">loading…</div></main>`; }
 }
@@ -1276,7 +1290,7 @@ class SearchPage extends Component {
     const u = g.universe;
     const hits = (g.nodes?.length || 0) + (g.anchors?.length || 0) + (g.bugs?.length || 0) + (g.findings?.length || 0);
     return html`<div class="detail" style="margin-bottom:12px">
-      <div class="dch"><a class="uref" href="${href(dashUrl(u))}">${u}</a> <span class="dim">· ${hits} hit${hits === 1 ? '' : 's'}</span></div>
+      <div class="dch"><a class="uref" href="${href(homeUrl(u))}">${u}</a> <span class="dim">· ${hits} hit${hits === 1 ? '' : 's'}</span></div>
       ${when(g.nodes && g.nodes.length, () => html`<div class="sec">nodes</div><div class="chips">${each(g.nodes, n => html`<a class="chip" href="${href(nodeUrl(u, n.id))}">${n.title || n.id}</a>`, n => n.id)}</div>`)}
       ${when(g.anchors && g.anchors.length, () => html`<div class="sec">anchors</div><div class="rows">${each(g.anchors, a => html`<a class="sym" href="${href(anchorUrl(u, a.id))}"><span class="k">${a.kind}</span><span>${a.symbol}</span><span class="muted">${a.file}</span></a>`, a => a.id)}</div>`)}
       ${when(g.bugs && g.bugs.length, () => html`<div class="sec">bugs</div><div class="rows">${each(g.bugs, b => html`<a class="sym ${b.closed ? 'shut' : ''}" href="${href(bugsUrl(u), { bug: b.id, state: 'all' })}"><span class="k">${b.state}</span><span>${b.title}${when(b.backlogged, () => html` <span class="pill" title="${b.backlogged.reason}">backlogged until ${b.backlogged.until}</span>`)}</span><span class="muted">${b.id}</span></a>`, b => b.id)}</div>`)}
@@ -1305,7 +1319,7 @@ class SearchPage extends Component {
   template() {
     const u = this.props.params.universe, groups = this.state.groups, multi = (this.stores.nav.universes || []).length > 1;
     return html`<main>
-      <div class="crumbs"><a href="${href(dashUrl(u))}">${u}</a> <span class="sep">/</span> search: ${this.props.query.q || ''}</div>
+      <div class="crumbs"><a href="${href(homeUrl(u))}">${u}</a> <span class="sep">/</span> search: ${this.props.query.q || ''}</div>
       ${when(multi, () => html`<div class="dtoggle"><span class="dim">scope</span>
         <button class="${this.scope() === 'all' ? 'on' : ''}" on-click="${() => this.setScope('all')}">all universes</button>
         <button class="${this.scope() === 'one' ? 'on' : ''}" on-click="${() => this.setScope('one')}">${u} only</button>
@@ -4097,7 +4111,7 @@ defineComponent('pr-story-page', PrStoryPage);
 // just to draw a list would cost seconds per row. The numbers arrive on the
 // walkthrough itself.
 /**
- * @typedef {{ d: ApiMap['/api/prs'] | null }} PrInboxState
+ * @typedef {{ d: ApiMap['/api/prs'] | null, order: string, byAuthor: boolean }} PrInboxState
  * @extends {Component<PageProps, PrInboxState>}
  */
 class PrInboxPage extends Component {
@@ -4105,8 +4119,9 @@ class PrInboxPage extends Component {
   /** @param {PageProps} props */
   constructor(props) {
     super(props);
+    const saved = loadPrOrder(storageOrNull());
     /** @type {PrInboxState} */
-    this.state = { d: null };
+    this.state = { d: null, order: saved.order, byAuthor: saved.byAuthor };
   }
   load = this.createTask(async () => {
     const u = this.props.params.universe; nav.current = u;
@@ -4114,23 +4129,46 @@ class PrInboxPage extends Component {
   });
   mounted() { this.load.run(); }
   propsChanged(name) { if (name === 'params') this.load.run(); }
+  /** @param {{ order?: string, byAuthor?: boolean }} change */
+  choose(change) {
+    Object.assign(this.state, change);
+    savePrOrder(storageOrNull(), { order: this.state.order, byAuthor: this.state.byAuthor });
+  }
 
-  template() {
-    const u = this.props.params.universe, d = this.state.d;
-    const failed = taskError(this.load) ?? (isErr(d) ? d.error : null);
-    if (failed) return pageShell(null, failed, html``);
-    if (!d || isErr(d)) return html`<main><div class="loading">loading pull requests…</div></main>`;
-    return pageShell(d, null, html`
-      <div class="crumbs"><b>${u}</b> <span class="sep">·</span> pull requests <span class="dim">· ${d.prs.length} open</span></div>
-      ${when(!d.prs.length, () => html`<div class="dim">no open pull requests.</div>`)}
-      ${each(d.prs, p => html`<a class="prrow" href="${href(prUrl(u, p.number))}">
+  /** @param {string} u @param {any} p */
+  row(u, p) {
+    return html`<a class="prrow" href="${href(prUrl(u, p.number))}">
         <span class="prnum">#${p.number}</span>
         <span class="prtitle">${p.title}</span>
         ${when(p.draft, () => html`<span class="prbadge orphan">draft</span>`)}
         <span class="dim prmeta">${p.author}</span>
         <span class="dim prmeta">${p.headRef} → ${p.baseRef}</span>
         <span class="prsize" title="${p.changedFiles} files changed"><span class="pradd">+${p.additions}</span> <span class="prdel">−${p.deletions}</span></span>
-      </a>`, p => p.number)}
+      </a>`;
+  }
+
+  template() {
+    const u = this.props.params.universe, d = this.state.d;
+    const failed = taskError(this.load) ?? (isErr(d) ? d.error : null);
+    // The inbox is a universe's landing page whenever it has a GitHub origin, but whether
+    // `gh` is installed and logged in is only known by asking it — so a failure here must
+    // leave a way to the dashboard rather than a dead end.
+    if (failed) return html`<main><div class="empty prs-unavailable">
+      pull requests are unavailable here — <a href="${href(dashUrl(u))}">go to the dashboard</a>
+      <div class="dim fs">${failed}</div></div></main>`;
+    if (!d || isErr(d)) return html`<main><div class="loading">loading pull requests…</div></main>`;
+    const groups = orderPrs(d.prs, this.state.order, this.state.byAuthor);
+    return pageShell(d, null, html`
+      <div class="crumbs"><b>${u}</b> <span class="sep">·</span> pull requests <span class="dim">· ${d.prs.length} open${d.truncated ? ' · showing the ' + d.prs.length + ' newest' : ''}</span></div>
+      <div class="prorder">
+        <select class="prorder-sel" on-change="${(e) => this.choose({ order: e.target.value })}">
+          ${each(PR_ORDERS, ([k, label]) => html`<option value="${k}" selected="${k === this.state.order}">${label}</option>`, ([k]) => k)}
+        </select>
+        <label><input type="checkbox" class="prorder-group" checked="${this.state.byAuthor}" on-change="${(e) => this.choose({ byAuthor: e.target.checked })}"> group by author</label>
+      </div>
+      ${when(!d.prs.length, () => html`<div class="dim">no open pull requests.</div>`)}
+      ${each(groups, g => html`${when(g.author !== null, () => html`<h3 class="prgroup"><span class="prgroup-author">${g.author}</span> <span class="dim">· ${g.prs.length}</span></h3>`)}
+        ${each(g.prs, p => this.row(u, p), p => p.number)}`, g => g.author ?? '')}
     `);
   }
 }
