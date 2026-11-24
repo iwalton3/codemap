@@ -59,6 +59,8 @@ test("a malformed mark is refused as a shape, and reads carry on", () => {
   const bad = [
     { target: "topic:payments", headSha: SHA1, findings: 0 },
     { target: "#12", headSha: SHA1, findings: 0 },
+    { target: "0012", headSha: SHA1, findings: 0 },
+    { target: "0", headSha: SHA1, findings: 0 },
     { target: "branch:", headSha: SHA1, findings: 0 },
     { target: "12", headSha: "abc1234", findings: 0 },
     { target: "12", findings: 0 },
@@ -147,16 +149,16 @@ test("a branch mark carries onto the pull request once linked, stale against a l
     assert.equal(m.error, undefined, m.error);
     assert.equal(m.headSha, r.first, "a short sha is expanded, never stored short");
     assert.equal(m.findings, 0);
-    assert.deepEqual((await shared.prReviewMarks(r.root, "12", { head: r.second })).marks, [], "not linked yet");
+    assert.deepEqual((await marksAt(r.root, "12", r.second)), [], "not linked yet");
     await shared.linkReviewOp(r.root, "12", "feature");
-    const carried = (await shared.prReviewMarks(r.root, "12", { head: r.second })).marks;
+    const carried = (await marksAt(r.root, "12", r.second));
     assert.equal(carried.length, 1);
     assert.equal(carried[0]!.target, "branch:feature");
     assert.equal(carried[0]!.stale, true, "the pull request moved past the reviewed commit");
-    assert.equal((await shared.prReviewMarks(r.root, "12", { head: r.first })).marks[0]!.stale, false);
+    assert.equal((await marksAt(r.root, "12", r.first))[0]!.stale, false);
     // The same reviewer re-reviews on the pull request: one mark, the newer one.
     await shared.markReviewRan(r.root, "12", { headSha: r.second });
-    const after = (await shared.prReviewMarks(r.root, "12", { head: r.second })).marks;
+    const after = (await marksAt(r.root, "12", r.second));
     assert.deepEqual(after.map((x) => [x.target, x.stale]), [["12", false]]);
     // The inbox's read: one call for a page of rows, stale against each row's head.
     assert.deepEqual(Object.keys(await shared.marksForPrs(r.root, [{ number: 12, headSha: r.first }, { number: 13, headSha: r.first }])), ["12"]);
@@ -187,7 +189,7 @@ test("refusals: a topic, an unknown commit, and no sidecar", async () => {
     assert.match(String((await shared.markReviewRan(r.root, "12", { headSha: "nope" }) as any).error), /not a commit/);
     assert.match(String((await shared.markReviewRan(r.root, "branch:gone") as any).error), /not in this clone/);
     assert.match(String((await shared.markReviewRan(bare.root, "12", { headSha: bare.first }) as any).error), /no sidecar/);
-    assert.deepEqual((await shared.prReviewMarks(bare.root, "12", { head: bare.first })).marks, []);
+    assert.deepEqual((await marksAt(bare.root, "12", bare.first)), []);
   } finally { r.cleanup(); bare.cleanup(); }
 });
 
@@ -200,7 +202,136 @@ test("a staged mark reads back before it is synced", async () => {
     try {
       const staged = await shared.markReviewRan(r.root, "12", { headSha: r.second }) as any;
       assert.equal(staged.error, undefined, staged.error);
-      assert.deepEqual((await shared.prReviewMarks(r.root, "12", { head: r.second })).marks.map((m) => m.target), ["12"]);
+      assert.deepEqual((await marksAt(r.root, "12", r.second)).map((m) => m.target), ["12"]);
     } finally { await shared.discardTransaction(r.root); }
+  } finally { r.cleanup(); }
+});
+
+// --- review round 1 (2026-11-24-pr-review-requests-r1) -----------------------------------
+
+/** `prReviewMarks`'s marks, or a failed assertion naming its error. */
+async function marksAt(root: string, target: string, head: string | null = null) {
+  const r = await shared.prReviewMarks(root, target, { head });
+  assert.ok(!("error" in r), "error" in r ? r.error : "");
+  return r.marks;
+}
+const gitIn = (root: string, ...a: string[]) => {
+  const r = spawnSync("git", a, { cwd: root, encoding: "utf8" });
+  if (r.status !== 0) throw new Error(`git ${a.join(" ")}: ${r.stderr}`);
+  return r.stdout.trim();
+};
+
+test("C1b: a zero-padded pull request number is the same pull request, and 0 is none", async () => {
+  const r = await repo();
+  try {
+    const m = await shared.markReviewRan(r.root, "0012", { headSha: r.first }) as any;
+    assert.equal(m.error, undefined, m.error);
+    assert.equal(m.target, "12");
+    assert.equal((await marksAt(r.root, "12")).length, 1);
+    assert.match(String((await shared.markReviewRan(r.root, "0", { headSha: r.first }) as any).error), /not a pull request/);
+    const long = await shared.markReviewRan(r.root, "1".repeat(30), { headSha: r.first }) as any;
+    assert.equal(long.target, "1".repeat(30), "a long number is a key, not an exponent");
+  } finally { r.cleanup(); }
+});
+
+test("C1a: an origin/ spelling of a branch keys the branch, and resolves origin's copy", async () => {
+  const r = await repo();
+  try {
+    const m = await shared.markReviewRan(r.root, "branch:origin/feature", { headSha: r.second }) as any;
+    assert.equal(m.error, undefined, m.error);
+    assert.equal(m.target, "branch:feature");
+    await shared.linkReviewOp(r.root, "12", "feature");
+    assert.equal((await marksAt(r.root, "12")).length, 1, "shows on the pull request opened from the branch");
+    // origin's copy is behind the local branch: an explicit origin/ spelling means origin's.
+    gitIn(r.root, "update-ref", "refs/remotes/origin/feature", r.first);
+    const o = await shared.markReviewRan(r.root, "branch:origin/feature") as any;
+    assert.equal(o.error, undefined, o.error);
+    assert.equal(o.headSha, r.first);
+  } finally { r.cleanup(); }
+});
+
+test("C13: with no sidecar, the answer is the sidecar's, before any head lookup", async () => {
+  const bare = await repo(false);
+  try {
+    gitIn(bare.root, "remote", "add", "origin", join(bare.root, "..", "nowhere"));
+    assert.match(String((await shared.markReviewRan(bare.root, "12") as any).error), /no sidecar/);
+  } finally { bare.cleanup(); }
+});
+
+test("C5a: headSha is a commit sha, not a ref, even a hex-looking one", async () => {
+  const r = await repo();
+  try {
+    assert.match(String((await shared.markReviewRan(r.root, "12", { headSha: "main" }) as any).error), /not a commit/);
+    gitIn(r.root, "branch", "abc1234", r.first);
+    assert.match(String((await shared.markReviewRan(r.root, "12", { headSha: "abc1234" }) as any).error), /not a commit/,
+      "a branch named like a sha is still a branch");
+    assert.equal((await shared.markReviewRan(r.root, "12", { headSha: r.first.slice(0, 8).toUpperCase() }) as any).headSha, r.first);
+  } finally { r.cleanup(); }
+});
+
+test("C9: the finding count leaves out findings filed as bugs", async () => {
+  const r = await repo();
+  try {
+    const { readAnchorStore } = await import("./store.js");
+    const id = (await readAnchorStore(r.root)).anchors[0]!.id;
+    const file = async (comment: string) => await reportDefect(r.root, { context: { kind: "branch", branch: "feature" }, targetKind: "anchor", targetId: id,
+      text: "evidence", comment, severity: "low" } as any) as any;
+    const one = await file("one"), two = await file("two");
+    assert.equal(one.error ?? two.error, undefined);
+    await shared.linkReviewOp(r.root, "12", "feature");
+    const { reportBug } = await import("./ops/bugs.js");
+    const bug = await reportBug(r.root, { title: "t", description: "d", anchors: [id] }) as { id: string };
+    const p = await shared.findingToBug(r.root, 12, String(one.id), bug.id) as any;
+    assert.equal(p.error, undefined, p.error);
+    assert.equal((await shared.markReviewRan(r.root, "12", { headSha: r.second }) as any).findings, 1);
+  } finally { r.cleanup(); }
+});
+
+test("A': every spelling of a target reads its marks", async () => {
+  const r = await repo();
+  try {
+    await shared.markReviewRan(r.root, "12", { headSha: r.first });
+    await shared.markReviewRan(r.root, "branch:feature", { headSha: r.second });
+    for (const s of ["12", "0012", "#12", " 12"]) assert.deepEqual((await marksAt(r.root, s)).map((m) => m.target), ["12"], s);
+    for (const s of ["branch:feature", "branch:origin/feature", "branch:refs/heads/feature"]) {
+      assert.deepEqual((await marksAt(r.root, s)).map((m) => m.target), ["branch:feature"], s);
+    }
+    const bad = await shared.prReviewMarks(r.root, "topic:payments") as any;
+    assert.match(String(bad.error), /topic/);
+  } finally { r.cleanup(); }
+});
+
+/** Make the next write of `table` fail, as a full disk or a schema mismatch would. */
+async function failWrites(root: string, table: string, op: "INSERT" | "DELETE") {
+  const { db } = await import("./db.js");
+  db(root).exec(`CREATE TRIGGER fail_${table} BEFORE ${op} ON ${table} BEGIN SELECT RAISE(ABORT, 'disk full'); END`);
+  return () => db(root).exec(`DROP TRIGGER IF EXISTS fail_${table}`);
+}
+
+test("C10a: a mark that could not be materialized is recorded, with a warning", async () => {
+  const r = await repo();
+  try {
+    await shared.markReviewRan(r.root, "branch:feature", { headSha: r.first });
+    const undo = await failWrites(r.root, "review_marks", "INSERT");
+    try {
+      const m = await shared.markReviewRan(r.root, "12", { headSha: r.second }) as any;
+      assert.equal(m.ok, true);
+      assert.equal(m.materialized, false);
+      assert.match(m.warning, /disk full/);
+    } finally { undo(); }
+  } finally { r.cleanup(); }
+});
+
+test("C10a: a review link that could not be materialized is recorded, with a warning", async () => {
+  const r = await repo();
+  try {
+    await shared.markReviewRan(r.root, "branch:feature", { headSha: r.first });
+    const undo = await failWrites(r.root, "review_link", "INSERT");
+    try {
+      const l = await shared.linkReviewOp(r.root, "12", "feature") as any;
+      assert.equal(l.ok, true);
+      assert.equal(l.materialized, false);
+      assert.match(l.warning, /disk full/);
+    } finally { undo(); }
   } finally { r.cleanup(); }
 });

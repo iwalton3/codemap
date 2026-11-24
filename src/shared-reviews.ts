@@ -55,7 +55,8 @@ function markOf(e: LogEvent): Omit<ReviewMark, "actor" | "at" | "id"> | { error:
   const findings = e.data?.findings;
   // A pull request number or a branch key, as findings are keyed. Not a topic: a topic is
   // walked and signed by hand (`docs/review-topics.md`), and "a review ran" says nothing there.
-  const isPr = /^\d+$/.test(target);
+  // One spelling per pull request: `0012` would be a second key for 12 that no read finds.
+  const isPr = /^[1-9]\d*$/.test(target);
   const isBranch = target.startsWith("branch:") && target.length > "branch:".length;
   if (!isPr && !isBranch) return { error: "a review mark needs a pull request number or a branch key as its target" };
   // A full sha only: an abbreviated one never equals the head it is compared with, so the

@@ -3086,7 +3086,7 @@ class PrStoryPage extends Component {
    *   showElsewhere: boolean,
    *   sharedBusy: boolean,
    *   sharedNote: string | null,
-   *   marks: ApiMap['/api/pr/marks']['marks'] | null,
+   *   marks: Exclude<ApiMap['/api/pr/marks'], { error: string }>['marks'] | null,
    *   markBusy: boolean,
    *   links: ApiMap['/api/pr/links'] | null,
    *   linkOther: string,

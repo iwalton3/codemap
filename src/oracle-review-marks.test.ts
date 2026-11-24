@@ -9,7 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { team, who, settle, edit, commit, branch, pushBranch, openPr, type Team } from "./oracle.js";
 import { Ledger, checkAlways, checkSettled } from "./oracle-properties.js";
-import { linkReviewOp, markReviewRan, prReviewMarks, sharedSync } from "./ops-shared.js";
+import { linkReviewOp, markReviewRan, prReviewMarks, sharedSync, type ShownMark } from "./ops-shared.js";
 
 const OWNER = "izzie@acme.test";
 const MATE = "ben@acme.test";
@@ -23,7 +23,7 @@ test("a review mark reaches a teammate, carries onto the pull request, and goes 
     catch (e) { throw new Error(`after "${what}": ${(e as Error).message}`); }
   };
   const seen = async (pr: number, head: string) =>
-    (await prReviewMarks(who(t, MATE).repo, pr, { head })).marks.map((m) => `${m.by} ${m.target} ${m.stale}`);
+    ((await prReviewMarks(who(t, MATE).repo, pr, { head })) as { marks: ShownMark[] }).marks.map((m) => `${m.by} ${m.target} ${m.stale}`);
 
   try {
     const izzie = who(t, OWNER);

@@ -1820,8 +1820,50 @@ export async function linkReviewOp(root: string, pr: number | string, branch: st
   if ("error" in b) return b;
   await ensureSidecar(b.cfg.path, b.actor);
   await linkReview(b.cfg.path, b.cfg.universe, b.actor, key, name);
-  await ensureMaterialized(root, b.cfg.path, reviewScope(b.cfg.universe), sidecarIdentity(b.cfg), foldReviews, reviewsProjection);
-  return { ok: true, pr: key, branch: name };
+  const mz = await materializeAfter(root, b.cfg, reviewScope(b.cfg.universe), foldReviews, reviewsProjection);
+  return { ...mz, ok: true, pr: key, branch: name };
+}
+
+/**
+ * Fold `scope` after an append to it. The event is durable whatever happens here, so a failure
+ * is a warning on an `ok`, never a throw — `materializeFindings`' rule, for the writes that
+ * called `ensureMaterialized` bare. A new write site uses this, not the bare call.
+ */
+async function materializeAfter<T>(
+  root: string, cfg: SidecarConfig, scope: string, fold: (events: LogEvent[]) => T, proj: Projection<T>,
+): Promise<Record<string, never> | { materialized: false; warning: string }> {
+  try {
+    await ensureMaterialized(root, cfg.path, scope, sidecarIdentity(cfg), fold, proj);
+    return {};
+  } catch (e: any) {
+    return {
+      materialized: false,
+      warning: `the event is in the log, but this store could not materialize ${scope}: `
+        + `${e?.message ?? String(e)} — it will not appear in local reads until the next sync`,
+    };
+  }
+}
+
+/**
+ * A review mark's target in its one spelling, for the write and every read: a pull request
+ * number without leading zeros, or `branch:<name>` through `normalizeBranch` (so `origin/x`
+ * and `refs/heads/x` are `x`). `named` is the branch as given, which `branchHead` needs to
+ * honour an explicit `origin/`. A topic is refused: it is walked and signed, not marked.
+ */
+function reviewTargetKey(root: string, input: number | string): { key: string; named?: string } | { error: string } {
+  const s = String(input ?? "").trim().replace(/^#/, "");
+  const raw = branchOf(s);
+  if (raw !== null) {
+    const n = normalizeBranch(root, raw);
+    return "error" in n ? n : { key: branchKey(n.name), named: raw };
+  }
+  if (isTopicKey(s)) return { error: "a review topic is walked and signed, not marked — mark a pull request or a branch" };
+  if (/^\d+$/.test(s)) {
+    const k = s.replace(/^0+(?=\d)/, "");
+    return k === "0" ? { error: `"${input}" is not a pull request number` } : { key: k };
+  }
+  try { normalizeFindingKey(s); } catch (e) { return { error: (e as Error).message }; }
+  return { error: `"${input}" is not a pull request number or a branch` };
 }
 
 /**
@@ -1836,31 +1878,37 @@ export async function linkReviewOp(root: string, pr: number | string, branch: st
  * since an abbreviation never equals a head and the mark would read stale for ever.
  */
 export async function markReviewRan(root: string, target: number | string, opts: { headSha?: string } & Via = {}) {
-  let key: string;
-  try { key = normalizeFindingKey(target); } catch (e) { return { error: (e as Error).message }; }
-  if (isTopicKey(key)) return { error: "a review topic is walked and signed, not marked — mark a pull request or a branch" };
+  const t = reviewTargetKey(root, target);
+  if ("error" in t) return t;
+  const { key } = t;
+  // Before resolving the head, which for a pull request can fetch and snapshot.
+  if (!resolveSidecar(root)) return { error: NO_SIDECAR };
+  const b = bind(root, opts);
+  if ("error" in b) return b;
   const branch = branchOf(key);
   let head: string | null;
   if (opts.headSha?.trim()) {
     const given = opts.headSha.trim().toLowerCase();
+    const notACommit = { error: `"${opts.headSha}" is not a commit this clone has — pass the full sha that was reviewed` };
+    // A sha, never a ref: `main` would record whatever main is now. And a short one must
+    // expand to itself — `revParse` prefers a branch NAMED like a sha over the sha.
+    if (!/^[0-9a-f]{7,64}$/.test(given)) return notACommit;
     head = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(given) ? given : revParse(root, given);
-    if (!head) return { error: `"${opts.headSha}" is not a commit this clone has — pass the full sha that was reviewed` };
+    if (!head?.startsWith(given)) return notACommit;
   } else if (branch !== null) {
-    head = branchHead(root, branch);
-    if (!head) return { error: `branch "${branch}" is not in this clone — pass headSha` };
+    head = branchHead(root, branch, t.named);
+    if (!head) return { error: `branch "${t.named ?? branch}" is not in this clone — pass headSha` };
   } else {
     const r = await prHeadForFinding(root, key);
     if ("error" in r) return { error: `${r.error} — pass headSha` };
     head = r.sha;
   }
-  if (!resolveSidecar(root)) return { error: NO_SIDECAR };
-  const b = bind(root, opts);
-  if ("error" in b) return b;
-  const findings = (await readFindings(root, { pr: key })).findings.filter((f) => !isClosed(f.state)).length;
+  // Undisposed, as the backlog counts it: a finding filed as a bug has left (`:findingBacklog`).
+  const findings = (await readFindings(root, { pr: key })).findings.filter((f) => !isClosed(f.state) && !f.bug).length;
   await ensureSidecar(b.cfg.path, b.actor);
   await markReview(b.cfg.path, b.cfg.universe, b.actor, key, head, findings);
-  await ensureMaterialized(root, b.cfg.path, reviewScope(b.cfg.universe), sidecarIdentity(b.cfg), foldReviews, reviewsProjection);
-  return { ok: true, target: key, headSha: head, findings, agent: !!b.actor.via };
+  const mz = await materializeAfter(root, b.cfg, reviewScope(b.cfg.universe), foldReviews, reviewsProjection);
+  return { ...mz, ok: true, target: key, headSha: head, findings, agent: !!b.actor.via };
 }
 
 /** A mark as a surface shows it: who, agent or person, and stale against `head` (null = unknown). */
@@ -1917,10 +1965,12 @@ async function reviewMarksByTarget(root: string): Promise<Map<string, ReviewMark
  * caller's when it has one (the page's own pull request); otherwise `gh`, else the fetched ref,
  * else unknown.
  */
-export async function prReviewMarks(root: string, pr: number | string, opts: { head?: string | null } = {}): Promise<{ marks: ShownMark[]; head: string | null }> {
+export async function prReviewMarks(root: string, pr: number | string, opts: { head?: string | null } = {}): Promise<{ marks: ShownMark[]; head: string | null } | { error: string }> {
+  const t = reviewTargetKey(root, pr);
+  if ("error" in t) return t;
   // `null` is an answer (the caller asked and nobody knew); only `undefined` means "go and ask".
-  const head = opts.head !== undefined ? opts.head : currentPrHead(root, String(pr));
-  return { marks: marksOn(root, await allMarks(root), pr).map((m) => shown(m, head)), head };
+  const head = opts.head !== undefined ? opts.head : currentPrHead(root, t.key);
+  return { marks: marksOn(root, await allMarks(root), t.key).map((m) => shown(m, head)), head };
 }
 
 /** A pull request's head now, without snapshotting anything. Null when nothing can say. */
@@ -2006,6 +2056,9 @@ export async function unlinkPrs(root: string, x: string, y: string, opts: Via = 
   return { ok: true, a: pair.a, b: pair.b, unlinked: true };
 }
 
+/** A number cannot reach `prReviewMarks`' error arm; this says so once rather than casting. */
+const marksIn = (r: Awaited<ReturnType<typeof prReviewMarks>>): ShownMark[] => ("error" in r ? [] : r.marks);
+
 type PrLookup = (ref: { owner: string; repo: string; number: number }) => PrMeta | { error: string };
 
 /**
@@ -2040,7 +2093,7 @@ export async function prLinks(root: string, pr: string, opts: { universes?: { id
       unresolved: !found,
       title: found?.title ?? null, state: found?.state ?? null, draft: found?.draft ?? false, url: found?.url ?? null,
       lookupError: found ? null : (meta as { error: string }).error,
-      marks: sibling ? (await prReviewMarks(sibling.path, Number(num), { head: found?.headSha ?? null })).marks : null,
+      marks: sibling ? marksIn(await prReviewMarks(sibling.path, Number(num), { head: found?.headSha ?? null })) : null,
       marksNote: sibling ? null : "review status unknown: not in this workspace",
       by: l.by.principal, agent: !!l.by.via, at: l.at,
     });
