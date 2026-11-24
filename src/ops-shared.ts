@@ -34,7 +34,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { ISO_DATE, parseAsOf, type BugWitness } from "./schema.js";
 import { witnessDrift, realDrift } from "./reviews.js";
-import { originSlug, headCommit, currentBranch, isAncestor, defaultBranch, revParse, trunkBase, hasObject, branchHead, trunkRef } from "./git.js";
+import { originSlug, headCommit, currentBranch, isAncestor, defaultBranch, revParse, trunkBase, hasObject, branchHead, trunkRef, ORIGIN_SPELLING } from "./git.js";
 import { prIsMerged, prMergedAt, mergedAfter, landingOf, knownPrHead, prHeadForFinding, fetchPrMeta, parsePrRef, type PrMeta } from "./pr.js";
 import { fetchReviewThreads, type GhRunner } from "./pr-push.js";
 import { pullLinear } from "./sidecar.js";
@@ -1847,15 +1847,19 @@ async function materializeAfter<T>(
 /**
  * A review mark's target in its one spelling, for the write and every read: a pull request
  * number without leading zeros, or `branch:<name>` through `normalizeBranch` (so `origin/x`
- * and `refs/heads/x` are `x`). `named` is the branch as given, which `branchHead` needs to
- * honour an explicit `origin/`. A topic is refused: it is walked and signed, not marked.
+ * and `refs/heads/x` are `x`). `named` is an `origin/` spelling that was stripped, which
+ * `branchHead` needs to resolve origin's copy. A topic is refused: it is walked and signed, not marked.
  */
 function reviewTargetKey(root: string, input: number | string): { key: string; named?: string } | { error: string } {
   const s = String(input ?? "").trim().replace(/^#/, "");
   const raw = branchOf(s);
   if (raw !== null) {
     const n = normalizeBranch(root, raw);
-    return "error" in n ? n : { key: branchKey(n.name), named: raw };
+    if ("error" in n) return n;
+    // Only when the stripping happened, as `report_defect` does: a local branch literally
+    // named `origin/x` normalizes to itself and has no `refs/remotes/origin/origin/x`.
+    const given = raw.trim().replace(/^refs\/heads\//, "");
+    return { key: branchKey(n.name), ...(given !== n.name && ORIGIN_SPELLING.test(given) ? { named: given } : {}) };
   }
   if (isTopicKey(s)) return { error: "a review topic is walked and signed, not marked — mark a pull request or a branch" };
   if (/^\d+$/.test(s)) {
@@ -2043,7 +2047,13 @@ export async function linkPrs(root: string, x: string, y: string, opts: { needs?
   }
   await linkPrsEvent(binding.cfg.path, binding.actor, { ...pair, ...(asked === "together" ? { needs: "together" as const } : {}) });
   const mz = await materializeAfter(root, binding.cfg, PR_LINKS_SCOPE, foldPrLinks, prLinksProjection);
-  return { ...mz, ok: true, a: pair.a, b: pair.b, needsFirst: needsFirst ?? null };
+  // Omitted keeps a direction this clone may not have seen until the write replayed on the tip.
+  let first = needsFirst ?? null;
+  if (!asked && !("materialized" in mz)) {
+    const l = (await readPrLinksCached(root, binding.cfg)).find((x) => x.a === pair.a && x.b === pair.b);
+    first = l?.needs ? l[l.needs] : null;
+  }
+  return { ...mz, ok: true, a: pair.a, b: pair.b, needsFirst: first };
 }
 
 /** Undo a link. An agent may too: a display-only link carries no authority (plan §3, L8). */

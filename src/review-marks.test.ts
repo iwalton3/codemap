@@ -247,6 +247,10 @@ test("C1a: an origin/ spelling of a branch keys the branch, and resolves origin'
     const o = await shared.markReviewRan(r.root, "branch:origin/feature") as any;
     assert.equal(o.error, undefined, o.error);
     assert.equal(o.headSha, r.first);
+    // A local branch literally named `origin/x` is itself, and resolves locally (`report_defect`'s rule).
+    gitIn(r.root, "branch", "origin/lit", r.second);
+    const lit = await shared.markReviewRan(r.root, "branch:origin/lit") as any;
+    assert.deepEqual([lit.error, lit.target, lit.headSha], [undefined, "branch:origin/lit", r.second]);
   } finally { r.cleanup(); }
 });
 
