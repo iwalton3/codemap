@@ -73,3 +73,24 @@ test("C10b: an unlink that lost the race to a teammate's answers an error, it do
     assert.match(String(izzie.error), /not linked/);
   } finally { t.dispose(); }
 });
+
+test("C8: a teammate's undirected link, raced against a direction, keeps the direction", async () => {
+  const t: Team = await team([OWNER, MATE]);
+  const ledger = new Ledger();
+  try {
+    const ben = await linkPrs(who(t, MATE).repo, REACT, API, { needs: API }) as Record<string, unknown>;
+    assert.equal(ben.error, undefined, String(ben.error));
+    // izzie has not pulled, so her clone holds no link and her act is a real write.
+    const izzie = await linkPrs(who(t, OWNER).repo, REACT, API) as Record<string, unknown>;
+    assert.equal(izzie.error, undefined, String(izzie.error));
+    assert.equal(izzie.already, undefined, "written, not answered from her clone");
+    assert.equal(izzie.needsFirst, API, "she is told the direction the record kept");
+    await checkAlways(t, ledger);
+    await settle(t);
+    await checkSettled(t, ledger);
+    for (const p of [OWNER, MATE]) {
+      const links = ((await prLinks(who(t, p).repo, REACT, { lookup })) as { links: { pr: string; order: string }[] }).links;
+      assert.deepEqual(links.map((l) => `${l.pr} ${l.order}`), [`${API} partner-first`], p);
+    }
+  } finally { t.dispose(); }
+});

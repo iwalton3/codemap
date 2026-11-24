@@ -26,8 +26,9 @@ import { branchKey } from "./review-target.js";
 import assert from "node:assert/strict";
 import { readScope, scopesOnDisk, sortEvents, type LogEvent } from "./eventlog.js";
 import { withoutOverlay } from "./sync-session.js";
-import { decisionsProjection, projectionFor } from "./shared-projections.js";
+import { decisionsProjection, prLinksProjection, projectionFor } from "./shared-projections.js";
 import { decisionScope, foldDecisions, isDecisionScope } from "./shared-decisions.js";
+import { PR_LINKS_SCOPE, foldPrLinks } from "./shared-pr-links.js";
 import { foldCount, type Projection } from "./materialize.js";
 import { docScope, foldDocs } from "./shared-docs.js";
 import { triageScope, foldTriage, isTombstone, ABSENT_FIELD } from "./shared-triage.js";
@@ -77,6 +78,11 @@ async function projected(m: Member): Promise<{ scope: string; events: LogEvent[]
   const decisions = scopes.filter(isDecisionScope);
   if (decisions.length) out.push({ scope: decisionScope(universeKey(m.repo)), fold: foldDecisions, proj: decisionsProjection,
     events: sortEvents((await Promise.all(decisions.map((s) => readScope(m.sidecar, s)))).flat()) });
+  // The links are a workspace scope `projectionFor` does not offer either (`materializeUniverse`
+  // folds them explicitly), so they are added by hand as the decisions are.
+  if (scopes.includes(PR_LINKS_SCOPE)) {
+    out.push({ scope: PR_LINKS_SCOPE, events: await readScope(m.sidecar, PR_LINKS_SCOPE), fold: foldPrLinks, proj: prLinksProjection });
+  }
   return out;
 }
 
