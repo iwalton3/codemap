@@ -38,6 +38,12 @@ test("a person marks a pull request reviewed and links another to it", { skip },
     const mark = await page.textContent("main .prmarks .rmark");
     assert.match(mark, new RegExp(`reviewed at ${head.slice(0, 7)} by person`));
     assert.match(mark, /0 open findings/);
+    // C6's other direction: reads that succeed never render as failed.
+    await page.click("main button:text-matches('^findings \\\\(')");
+    await page.waitForSelector("main .prfindings");
+    await page.waitForLoadState("networkidle");
+    assert.doesNotMatch(await page.textContent("main") ?? "", /could not be read/);
+    await page.click("main button:text-matches('^hide findings')");
 
     // The links box, with its server half mocked: this universe's origin is a local path, so it has
     // no owner/repo#N of its own (the real refusal is asserted first). Linking itself is
