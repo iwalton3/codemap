@@ -30,7 +30,7 @@ import { foldWalkthroughs, type SharedWalkthrough } from "./shared-walkthrough.j
 import { needsHumanAck, foldFindings, prOfScope, type SharedFinding } from "./shared-findings.js";
 import { foldDocs, type SharedDoc, type UnmatchedAcceptance } from "./shared-docs.js";
 import { foldNotes, type SharedNote } from "./shared-notes.js";
-import { foldReviewLinks, type ReviewLink } from "./shared-reviews.js";
+import { foldReviews, type Reviews, type ReviewMark } from "./shared-reviews.js";
 import type { SharedDecisions } from "./shared-decisions.js";
 import { foldTriage, triageSubject, isTombstone, ABSENT_FIELD, type TriageEntry, type Axis, type TriageField } from "./shared-triage.js";
 import { foldGraph, type SharedWiring } from "./shared-graph.js";
@@ -410,15 +410,25 @@ export function docsByNode(root: string, scope: string, nodeIds: string[]): Map<
 }
 
 
-/** Which branch each pull request came from (`reviews/<universe>`). See shared-reviews.ts. */
-export const reviewLinksProjection: Projection<ReviewLink[]> = {
-  write(d: DatabaseSync, scope: string, value: ReviewLink[]): void {
+/**
+ * `reviews/<universe>`: which branch each pull request came from, and each reviewer's latest
+ * "a review ran" mark. One projection for the scope because the cache key is the scope. See
+ * shared-reviews.ts.
+ */
+export const reviewsProjection: Projection<Reviews> = {
+  write(d: DatabaseSync, scope: string, value: Reviews): void {
     d.prepare("DELETE FROM review_link WHERE scope = ?").run(scope);
     const ins = d.prepare("INSERT OR IGNORE INTO review_link(scope,pr,branch) VALUES(?,?,?)");
-    for (const l of value) ins.run(scope, l.pr, l.branch);
+    for (const l of value.links) ins.run(scope, l.pr, l.branch);
+    d.prepare("DELETE FROM review_marks WHERE scope = ?").run(scope);
+    const mark = d.prepare("INSERT INTO review_marks(scope,target,head_sha,at,body) VALUES(?,?,?,?,?)");
+    for (const m of value.marks) mark.run(scope, m.target, m.headSha, m.at, JSON.stringify(m));
   },
-  read(d: DatabaseSync, scope: string): ReviewLink[] {
-    return d.prepare("SELECT pr, branch FROM review_link WHERE scope = ? ORDER BY rowid").all(scope) as unknown as ReviewLink[];
+  read(d: DatabaseSync, scope: string): Reviews {
+    const links = d.prepare("SELECT pr, branch FROM review_link WHERE scope = ? ORDER BY rowid").all(scope) as unknown as Reviews["links"];
+    const marks = (d.prepare("SELECT body FROM review_marks WHERE scope = ? ORDER BY rowid").all(scope) as unknown as { body: string }[])
+      .map((r) => { try { return JSON.parse(r.body) as ReviewMark; } catch { throw new CorruptProjection(`review_marks ${scope} holds an unreadable row`); } });
+    return { links, marks };
   },
 };
 
@@ -851,7 +861,7 @@ export function projectionFor(scope: string): { fold: (e: LogEvent[]) => any; pr
   if (scope.startsWith("walkthrough/")) return { fold: foldWalkthroughs, proj: walkthroughsProjection };
   if (scope.startsWith("triage/")) return { fold: foldTriage, proj: triageProjection };
   if (scope.startsWith("graph/")) return { fold: foldGraph, proj: graphProjection };
-  if (scope.startsWith("reviews/")) return { fold: foldReviewLinks, proj: reviewLinksProjection };
+  if (scope.startsWith("reviews/")) return { fold: foldReviews, proj: reviewsProjection };
   if (scope.startsWith("topics/")) return { fold: foldTopics, proj: topicsProjection };
   if (scope.startsWith("topic-walkthrough/")) return { fold: foldTopicWalkthroughs, proj: topicWalkthroughsProjection };
   // NOT `decisions/`: every decisions scope folds together, the same hazard as below, so

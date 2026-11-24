@@ -270,4 +270,7 @@
 // it; evidence meets the bar at filing and may pin a mutation run; a verification run carries
 // leftovers and slot 2's derived check; an application records its leftovers, and a closure shows
 // its notes. Same reason as 18 → 19: the shards do not move.
-export const MATERIALIZER_VERSION = 60;
+// 60 → 61 (plan 2026-11-24-pr-review-requests, one bump for §2 and §3, shipped together so the
+// team upgrades once): `reviews/` learned `review.ran` and a `review_marks` table, and a new
+// workspace family `links/prs` with its `pr_links` table. Same reason as 18 → 19.
+export const MATERIALIZER_VERSION = 61;

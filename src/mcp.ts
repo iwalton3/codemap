@@ -1781,6 +1781,21 @@ const tools: Tool[] = [
     handler: (a, c) => shared.linkReviewOp(c.universe.path, a.pr, a.branch),
   },
   {
+    name: "mark_pr_reviewed",
+    description: "Record, for the team, that you reviewed a pull request (or a branch before its pull request exists) — call it at the END of every PR review, INCLUDING one that found nothing: \"reviewed, 0 findings\" is exactly what nobody can see otherwise. It records the commit reviewed, that an agent did it, and the open-finding count (counted for you). It reads stale on every surface once the pull request is pushed again, so re-run it after re-reviewing. `headSha` defaults to the head you were last shown for the pull request; pass it when you reviewed a specific commit. Needs a sidecar.",
+    inputSchema: obj({
+      pr: { type: "string", description: "Pull request number." },
+      branch: { type: "string", description: "Instead of `pr`: a branch whose pull request is not open yet. Its mark shows on the pull request once that opens." },
+      headSha: { type: "string", description: "The commit you reviewed. Defaults to the pull request's head as you were last shown it, or the branch's head." },
+      model: { type: "string", description: "Your model id, if you know it. Never guess." },
+    }),
+    mutates: true,
+    handler: async (a, c) => {
+      if (!!a.pr === !!a.branch) return { error: "pass exactly one of `pr` or `branch`" };
+      return shared.markReviewRan(c.universe.path, a.pr ? String(a.pr) : `branch:${a.branch}`, { headSha: a.headSha, model: a.model });
+    },
+  },
+  {
     name: "shared_findings",
     description: "Findings on the sidecar for a pull request — everyone's, not just yours. Read this before filing: a finding somebody has already raised and refuted does not need raising again.\n\nTwo different questions, and they are NOT the same list:\n  • `tier` — how settled each finding is. `unconfirmed` is the untriaged pile: filed, and nobody has weighed in. That is what \"what still needs triage\" means, and it is what you want when somebody asks for the ones not confirmed yet. Also `confirmed` (somebody stood behind it), `doubted` (refuted, withdrawn, or carrying a refuting verdict) and `settled` (closed).\n  • `queue:true` — what is waiting on a PERSON: promoted, confirmed by somebody, or with an outstanding request. An UNTRIAGED finding is waiting on nobody by that definition, so the queue deliberately does not contain it — triaging one is what PUTS it there.\n\n`tiers` on the answer counts all four whatever you filtered by, so the shape of the pull request is visible from any call. A finding a person's decision holds is marked `held` (which decision, and why), or `held: \"unknown\"` when the decisions log cannot be read.",
     inputSchema: obj({

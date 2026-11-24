@@ -67,6 +67,7 @@ describe("PR inbox: landing page and ordering", { skip: pw ? false : "playwright
       await page.goto(`${ghServer.url}/#/u/${gh.universe}/prs/`);
       await page.waitForSelector("main .prrow");
       assert.deepEqual(await rowNumbers(page), ["#12", "#13", "#11"], "default is newest created");
+      assert.equal(await page.getAttribute("main .todash", "href"), `#/u/${gh.universe}/`, "the dashboard is one click from the landing page");
       await page.selectOption("main .prorder-sel", "created-asc");
       await page.waitForFunction(() => document.querySelector("main .prrow .prnum")?.textContent === "#11");
       assert.deepEqual(await rowNumbers(page), ["#11", "#13", "#12"]);

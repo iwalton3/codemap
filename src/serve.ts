@@ -266,6 +266,8 @@ async function api(path: string, q: URLSearchParams): Promise<unknown> {
       return shared.sharedStatus(root);
     case "/api/shared/staged":
       return shared.stagedWrites(root);
+    case "/api/pr/marks":
+      return shared.prReviewMarks(root, q.get("pr") ?? "", { head: q.get("head") || undefined });
     case "/api/shared/hub":
       return shared.sharedHub(root);
     case "/api/findings/backlog":
@@ -649,12 +651,14 @@ async function serveRequest(req: IncomingMessage, res: ServerResponse): Promise<
       const action = url.pathname.slice("/api/shared/".length);
       // Which of these write `.codemap/`. Named explicitly: a new action that mutates
       // and is not listed here races the rest of the server silently.
-      const TOUCHES_LOCAL = new Set(["sync", "pull", "publish_docs", "publish_notes", "publish_triage", "publish_graph"]);
+      const TOUCHES_LOCAL = new Set(["sync", "pull", "publish_docs", "publish_notes", "publish_triage", "publish_graph", "mark_reviewed"]);
       const run = <T>(fn: () => Promise<T>): Promise<T> =>
         TOUCHES_LOCAL.has(action) ? withLock(root, fn) : fn();
       let out: unknown;
       switch (action) {
         case "sync": out = await run(() => shared.sharedSync(root)); break;
+        // "A review ran on this pull request" — a person's, from the PR page, at the head it showed.
+        case "mark_reviewed": out = await run(() => shared.markReviewRan(root, pr, { headSha: body.headSha || undefined })); break;
         // The tab's transaction (plan 4.2): the page stages its writes under its tab id and
         // syncs them in the background; a refusal comes back from `sync` with its conflicts.
         case "begin": out = await shared.beginTransaction(root); break;

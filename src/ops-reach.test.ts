@@ -62,6 +62,8 @@ const WEB_REQUIRED = [
   // Answering a decision directly: the person's own door (owner, R18). Without it a person
   // could only answer through an agent relaying for them.
   "answerDirect",
+  // "A review ran": a person marks from the PR page (plan 2026-11-24-pr-review-requests §2).
+  "markReviewRan",
 ];
 /** Reads only. An agent must SEE the team's stakes; it may not republish them. */
 const MCP_REQUIRED = [
@@ -71,6 +73,8 @@ const MCP_REQUIRED = [
   // is why an agent must be able to reach both the queue and the repair.
   "findingBacklog", "rewitnessOn",
   // The default path for relaying the person's answers (owner, R13), and what they left open.
+  // An agent marks at the end of every review, findings or not.
+  "markReviewRan",
   "logQuestion", "relayAnswer", "readerBrief", "submitVerdict", "recordReading", "confirmReading", "decisionRounds", "decisionRound", "postRound",
 ];
 /** And these must NOT be agent-reachable, for the reason in the note above. */

@@ -43,7 +43,11 @@ const SITES: Record<string, { count: number; arm?: true; why?: string }> = {
   "src/cli.ts#cmdMigrateFindings": { count: 1, why: "migrate-findings --assign places LEGACY local annotations, which predate topics, on a pull request" },
   "src/normalize.ts#hashSchemeOf": { count: 1, why: "parses a numeric token, not a finding key" },
   "src/refs.ts#resolveOne": { count: 1, why: "parses file:line, not a finding key" },
-  "src/shared-reviews.ts#foldReviewLinksReport": { count: 1, why: "a review link joins a pull request NUMBER to a branch; topics are never linked" },
+  "src/shared-reviews.ts#foldReviewsReport": { count: 1, why: "the review.linked arm: a review link joins a pull request NUMBER to a branch; topics are never linked" },
+  "src/shared-reviews.ts#markOf": { count: 2, why: "a review mark's target is a pull request or a branch; a topic is refused — it is walked and signed, not marked" },
+  "src/ops-shared.ts#markReviewRan": { count: 1, arm: true },
+  "src/ops-shared.ts#currentPrHead": { count: 1, why: "only a pull request NUMBER has a head to ask gh for; anything else gets the fetched ref or nothing" },
+  "web/app.js#reviewMarkEl": { count: 1, why: "a review mark's target is a pull request or a branch — the fold refuses a topic one" },
   "web/app.js#prUrl": { count: 1, why: "the pull request list's links: a number from GitHub, never a finding key" },
 };
 

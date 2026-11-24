@@ -398,7 +398,7 @@ defineComponent('md-content', MdContent);
  * @type {ViewLink[]}
  */
 const VIEW_LINKS = [
-  ['dashboard', u => dashUrl(u)], ['nodes', u => nodesUrl(u)], ['bugs', u => bugsUrl(u)], ['orphans', u => orphansUrl(u)],
+  ['nodes', u => nodesUrl(u)], ['bugs', u => bugsUrl(u)], ['orphans', u => orphansUrl(u)],
   ['diff', u => diffUrl(u)], ['shared', u => sharedHubUrl(u)], ['backlog', u => backlogUrl(u)], ['decisions', u => decisionsUrl(u)], ['topics', u => topicsUrl(u)], ['PRs', u => prsUrl(u), 'prs'],
 ];
 
@@ -475,7 +475,8 @@ const viewEnabled = (uni, gate) => !gate || (!!uni && (!uni.views || !!uni.views
 /**
  * Where "go to this universe" goes: the PR inbox when it has a GitHub origin, else the
  * dashboard. Stricter than `viewEnabled` on purpose — a universe with no `views` yet
- * (not initialized) has nothing to show in an inbox. `/u/:u/` stays the dashboard.
+ * (not initialized) has nothing to show in an inbox. `/u/:u/` stays the dashboard, linked from
+ * the inbox's crumbs rather than the header, which overflows at 1000px with one more link.
  * @param {string|{id: string, views?: Record<string, boolean>}} uni
  */
 const homeUrl = (uni) => {
@@ -2605,12 +2606,13 @@ class SharedHubPage extends Component {
         </div>
 
         ${when(!!(ok.prs && ok.prs.length), () => html`
-          <div class="hubsec">reviews with findings</div>
+          <div class="hubsec">reviews</div>
           ${each(ok.prs, p => html`<a class="hubpr" href="${href(sharedUrl(u, p.pr))}">
             <b>${reviewLabel(p.pr)}</b>
             ${when('branch' in p, () => html`<span class="dim">${'linkedPrs' in p && p.linkedPrs.length
               ? `→ ${p.linkedPrs.map(n => `PR ${n}`).join(', ')}` : 'no pull request yet'}</span>`)}
             <span class="dim">${p.total} finding${p.total === 1 ? '' : 's'}</span>
+            ${when(!!p.marks, () => html`<span class="dim hubmarks" title="reviewers who marked this reviewed — open it for the commit and whether it is stale">reviewed ×${p.marks}</span>`)}
             ${when(!!p.waiting, () => html`<span class="warn">${p.waiting} waiting on a person</span>`)}
             ${when(!!p.unshared, () => html`<span class="dim" title="filed here and not sent to the team">${p.unshared} not shared</span>`)}
             <span class="hubgo">›</span>
@@ -2999,6 +3001,23 @@ const PR_WALK_TIPS = {
   missing: (id) => `a symbol this walkthrough cites is no longer in the pull request (${id})`,
 };
 
+/**
+ * One "a review ran" mark: at which commit, agent or person, how many open findings, and
+ * whether the pull request has moved since. `stale` is three-valued — null means nothing could
+ * say what the head is now, which must not read as current.
+ * @param {{ target: string, headSha: string, findings: number, by: string, agent: boolean, model?: string, at: string, stale: boolean|null }} m
+ * @param {{ short?: boolean }} [o]
+ */
+const reviewMarkEl = (m, o = {}) => {
+  const who = m.agent ? `agent${m.model ? ' (' + m.model + ')' : ''} for ${m.by}` : m.by;
+  const state = m.stale === true ? 'stale' : m.stale === null ? 'unknown' : 'current';
+  const tip = `reviewed at ${m.headSha} by ${who} on ${m.at.slice(0, 10)}`
+    + (m.target.startsWith('branch:') ? `, on ${m.target.slice(7)} before the pull request` : '')
+    + (m.stale === true ? ' — the pull request has been pushed since' : m.stale === null ? ' — the current head is unknown here' : '');
+  if (o.short) return html`<span class="prbadge rmark rmark-${state}" title="${tip}">${m.stale === true ? 'review stale' : 'reviewed'}${m.agent ? ' · agent' : ''}</span>`;
+  return html`<span class="rmark rmark-${state}" title="${tip}">reviewed at <code>${m.headSha.slice(0, 7)}</code> by ${m.agent ? 'agent' : 'person'} <span class="dim">(${m.by})</span> · ${m.findings} open finding${m.findings === 1 ? '' : 's'}${m.stale === true ? html` · <b>stale</b>` : m.stale === null ? html` · <span class="dim">head unknown</span>` : ''}</span>`;
+};
+
 /** @extends {Component<PageProps, PrStoryState>} */
 class PrStoryPage extends Component {
   static props = { params: {}, query: {} };
@@ -3067,6 +3086,8 @@ class PrStoryPage extends Component {
    *   showElsewhere: boolean,
    *   sharedBusy: boolean,
    *   sharedNote: string | null,
+   *   marks: ApiMap['/api/pr/marks']['marks'] | null,
+   *   markBusy: boolean,
    * }} PrStoryState
    *
    * @returns {PrStoryState}
@@ -3089,6 +3110,7 @@ class PrStoryPage extends Component {
       // Other reviews' held-back findings are collapsed by default; this opens them.
       showElsewhere: false,
       sharedBusy: false, sharedNote: null,
+      marks: null, markBusy: false,
     };
   }
   constructor(props) { super(props); this.state = PrStoryPage.blank(); }
@@ -3110,6 +3132,7 @@ class PrStoryPage extends Component {
     // reopened. Refresh whatever is open alongside it.
     await this.refreshOpenCode();
     await this.loadShared();
+    await this.loadMarks();
     if (this.state.offStory) await this.loadOffStory();
   });
 
@@ -3123,6 +3146,24 @@ class PrStoryPage extends Component {
    * Read-only here: corroborating, acknowledging and accepting as a bug live on the
    * shared page, and a second copy of that surface is one more thing to keep in step.
    */
+  /** Who has marked this pull request reviewed, stale against the head this page shows. */
+  async loadMarks() {
+    const st = this.state.story;
+    const got = await api('/api/pr/marks', { u: this.props.params.universe, pr: this.props.params.pr, head: st ? st.refs.head : '' }).catch(() => null);
+    this.state.marks = got && Array.isArray(got.marks) ? got.marks : null;
+  }
+
+  /** A person's "I reviewed this", at the head this page is showing — not whatever was pushed since. */
+  async markReviewed() {
+    const st = this.state.story;
+    if (!st) return;
+    this.state.markBusy = true;
+    try {
+      await postSeen('/api/shared/mark_reviewed', { u: this.props.params.universe, pr: this.props.params.pr, headSha: st.refs.head });
+      await this.loadMarks();
+    } finally { this.state.markBusy = false; }
+  }
+
   async loadShared() {
     const team = await api('/api/shared', { u: this.props.params.universe, pr: this.props.params.pr }).catch(() => null);
     this.state.shared = isErr(team) ? null : team;
@@ -4042,6 +4083,13 @@ class PrStoryPage extends Component {
         <h2>#${st.pr.number} ${st.pr.title}</h2>
         <div class="dim">${st.pr.author} · ${st.pr.headRef} → ${st.pr.baseRef} ·
           <a href="${st.pr.url}" target="_blank" rel="noreferrer">open on GitHub ↗</a></div>
+        <div class="prmarks">
+          ${each(this.state.marks || [], m => reviewMarkEl(m), m => m.by + (m.agent ? '/agent' : ''))}
+          ${when(!(this.state.marks || []).length, () => html`<span class="dim">no review marked yet</span>`)}
+          ${when(!!(this.stores.nav.universes.find(x => x.id === u) || {}).sidecar, () => html`<button class="markrev" disabled="${this.state.markBusy}"
+            title="record for the team that you reviewed this pull request at ${st.refs.head.slice(0, 7)}, findings or not. It reads stale once somebody pushes."
+            on-click="${() => this.markReviewed()}">${this.state.markBusy ? 'marking…' : 'mark reviewed'}</button>`)}
+        </div>
         ${when(!!(this.stores.nav.universes.find(x => x.id === u) || {}).sidecar, () => html`<div class="bactions">
           <button disabled="${this.state.sharedBusy}"
             title="send your findings on this pull request to the team's sidecar and receive theirs, then re-read this page. Nothing goes to GitHub — that is the push panel."
@@ -4135,12 +4183,13 @@ class PrInboxPage extends Component {
     savePrOrder(storageOrNull(), { order: this.state.order, byAuthor: this.state.byAuthor });
   }
 
-  /** @param {string} u @param {any} p */
-  row(u, p) {
+  /** @param {string} u @param {any} p @param {any[]} marks */
+  row(u, p, marks) {
     return html`<a class="prrow" href="${href(prUrl(u, p.number))}">
         <span class="prnum">#${p.number}</span>
         <span class="prtitle">${p.title}</span>
         ${when(p.draft, () => html`<span class="prbadge orphan">draft</span>`)}
+        ${each(marks || [], m => reviewMarkEl(m, { short: true }), m => m.by + (m.agent ? '/agent' : ''))}
         <span class="dim prmeta">${p.author}</span>
         <span class="dim prmeta">${p.headRef} → ${p.baseRef}</span>
         <span class="prsize" title="${p.changedFiles} files changed"><span class="pradd">+${p.additions}</span> <span class="prdel">−${p.deletions}</span></span>
@@ -4159,7 +4208,8 @@ class PrInboxPage extends Component {
     if (!d || isErr(d)) return html`<main><div class="loading">loading pull requests…</div></main>`;
     const groups = orderPrs(d.prs, this.state.order, this.state.byAuthor);
     return pageShell(d, null, html`
-      <div class="crumbs"><b>${u}</b> <span class="sep">·</span> pull requests <span class="dim">· ${d.prs.length} open${d.truncated ? ' · showing the ' + d.prs.length + ' newest' : ''}</span></div>
+      <div class="crumbs"><b>${u}</b> <span class="sep">·</span> pull requests <span class="dim">· ${d.prs.length} open${d.truncated ? ' · showing the ' + d.prs.length + ' newest' : ''}</span>
+        <span class="sep">·</span> <a class="todash" href="${href(dashUrl(u))}" title="the universe dashboard: coverage, docs, what needs attention">dashboard</a></div>
       <div class="prorder">
         <select class="prorder-sel" on-change="${(e) => this.choose({ order: e.target.value })}">
           ${each(PR_ORDERS, ([k, label]) => html`<option value="${k}" selected="${k === this.state.order}">${label}</option>`, ([k]) => k)}
@@ -4168,7 +4218,7 @@ class PrInboxPage extends Component {
       </div>
       ${when(!d.prs.length, () => html`<div class="dim">no open pull requests.</div>`)}
       ${each(groups, g => html`${when(g.author !== null, () => html`<h3 class="prgroup"><span class="prgroup-author">${g.author}</span> <span class="dim">· ${g.prs.length}</span></h3>`)}
-        ${each(g.prs, p => this.row(u, p), p => p.number)}`, g => g.author ?? '')}
+        ${each(g.prs, p => this.row(u, p, d.marks && d.marks[String(p.number)]), p => p.number)}`, g => g.author ?? '')}
     `);
   }
 }

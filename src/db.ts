@@ -882,6 +882,13 @@ function migrate(d: DatabaseSync): void {
       scope TEXT NOT NULL, pr TEXT NOT NULL, branch TEXT NOT NULL,
       PRIMARY KEY (scope, pr, branch)
     );
+    -- Each reviewer's latest "a review ran" mark, folded from the same scope. Staleness is
+    -- not stored: it is head_sha against the pull request's head now (markStale).
+    CREATE TABLE IF NOT EXISTS review_marks (
+      scope TEXT NOT NULL, target TEXT NOT NULL, head_sha TEXT NOT NULL, at TEXT NOT NULL,
+      body TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ix_review_marks_target ON review_marks(target);
 
     -- Review topics and their walkthroughs, folded from topics/<universe> and
     -- topic-walkthrough/<universe>/t-<hex>. See shared-topics.ts. A topic walkthrough is
