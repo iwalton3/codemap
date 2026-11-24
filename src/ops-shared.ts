@@ -22,7 +22,7 @@ import { reviewsProjection, prLinksProjection, findingsProjection, docsProjectio
 import { anchorIndex, derivationsOf, type AnchorIndex, resolveAnchor} from "./anchor-resolve.js";
 import { findingKeyScope, branchKey, branchOf, isBranchKey, isTopicKey, topicOf, normalizeBranch, normalizeFindingKey } from "./review-target.js";
 import { reviewScope, foldReviews, linkReview, markReview, markStale, reviewerKey, type ReviewMark } from "./shared-reviews.js";
-import { PR_LINKS_SCOPE, foldPrLinks, linkPrsEvent, unlinkPrsEvent, normalizePair, prId, isPrId, type PrLink } from "./shared-pr-links.js";
+import { PR_LINKS_SCOPE, foldPrLinks, linkPrsEvent, unlinkPrsEvent, normalizePair, prId, isPrId, answersFor, type PrLink } from "./shared-pr-links.js";
 import { resolveSidecar, scopeFor, sidecarIdentity, inUniverse, checkSidecarBinding, universeKey, type SidecarConfig } from "./sidecar-config.js";
 import { onArrivals } from "./arrivals.js";
 import { deliveryNote } from "./delivery.js";
@@ -3288,7 +3288,7 @@ export async function sharedHub(root: string) {
   // the status the last fold reached, and materialization writes it — so this is a
   // table scan rather than a walk over every event byte in the sidecar on every page
   // load. A scope with no row has never been folded here, which is not blocked.
-  const blocked = (await readBlockedScopes(root)).filter((b) => inUniverse(b.scope, cfg.universe));
+  const blocked = (await readBlockedScopes(root)).filter((b) => answersFor(b.scope, cfg.universe));
 
   // Every pull request that has findings, from the canonical table. The hub had no
   // per-PR index at all, so there was no navigational path from here to a pull

@@ -22,9 +22,18 @@ import { readScope, registerDoor, registerKinds, type LogEvent } from "./eventlo
 import { collector, foldJudged, registerReport, type Refusal } from "./validation.js";
 import { emitEvent, emitEventChecked } from "./write.js";
 import type { Actor } from "./schema.js";
+import { inUniverse } from "./sidecar-config.js";
 
 export const PR_LINKS_SCOPE = "links/prs";
 const isLinksScope = (scope: string): boolean => scope === PR_LINKS_SCOPE;
+
+/**
+ * Whether a universe's surfaces answer for `scope`: its own scopes, and the workspace scopes
+ * stored under their own key. Decisions and the standard are stored per universe
+ * (`decisions/<u>`, `standard/<u>`), so `inUniverse` alone covers them; `links/prs` is the one
+ * that is not, and a blocked one would otherwise be shown nowhere. Add a later such scope here.
+ */
+export const answersFor = (scope: string, universe: string): boolean => inUniverse(scope, universe) || isLinksScope(scope);
 
 export interface PrLink {
   a: string;

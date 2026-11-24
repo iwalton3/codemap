@@ -11,7 +11,8 @@ import { selectAnchors, docPct as computeDocPct, citedPct as computeCitedPct } f
 import { revertedMarks, witnessDrift, realDrift } from "../reviews.js";
 import { loadIgnore } from "../ignore.js";
 import { tripwires as triageTripwires } from "../triage.js";
-import { resolveSidecar, inUniverse } from "../sidecar-config.js";
+import { resolveSidecar } from "../sidecar-config.js";
+import { answersFor } from "../shared-pr-links.js";
 import { standardStatus } from "./standard.js";
 import { genId, liveIndex, liveAnchors, anchorFiles, anchorBrief, coverageFor, loadNodesShared} from "./shared.js";
 
@@ -163,7 +164,7 @@ async function reviewRollup(root: string) {
   const cfg = resolveSidecar(root);
   const sidecar = cfg
     ? await readBlockedScopes(root).then((rows) => {
-      const blocked = rows.filter((x) => inUniverse(x.scope, cfg.universe));
+      const blocked = rows.filter((x) => answersFor(x.scope, cfg.universe));
       return { universe: cfg.universe, blocked: blocked.length };
     })
     : null;

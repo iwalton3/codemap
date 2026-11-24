@@ -218,3 +218,16 @@ test("C11: an agent reads a link over MCP with the partner's universe and marks"
     assert.deepEqual([link?.pr, link?.order, link?.universe, link?.marks?.length], [WEB, "partner-first", "web", 1], read!);
   } finally { w.cleanup(); }
 });
+
+test("C7b: a blocked links scope shows on the hub and the dashboard", async () => {
+  const w = await workspace();
+  try {
+    await shared.linkPrs(w.api.path, "7", WEB);
+    const n = db(w.api.path).prepare("UPDATE shared_scope SET status = 'blocked' WHERE scope = ?").run(PR_LINKS_SCOPE).changes;
+    assert.equal(n, 1, "the link folded the scope here");
+    const hub = await shared.sharedHub(w.api.path) as any;
+    assert.deepEqual(hub.blocked.map((b: any) => b.scope), [PR_LINKS_SCOPE]);
+    const { dashboard } = await import("./ops/overview.js");
+    assert.equal(((await dashboard(w.api.path)) as any).review.sidecar.blocked, 1);
+  } finally { w.cleanup(); }
+});
