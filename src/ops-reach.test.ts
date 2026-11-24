@@ -64,6 +64,8 @@ const WEB_REQUIRED = [
   "answerDirect",
   // "A review ran": a person marks from the PR page (plan 2026-11-24-pr-review-requests §2).
   "markReviewRan",
+  // A person links and unlinks pull requests on the PR page (§3).
+  "linkPrs", "unlinkPrs", "prLinks",
 ];
 /** Reads only. An agent must SEE the team's stakes; it may not republish them. */
 const MCP_REQUIRED = [
@@ -73,8 +75,8 @@ const MCP_REQUIRED = [
   // is why an agent must be able to reach both the queue and the repair.
   "findingBacklog", "rewitnessOn",
   // The default path for relaying the person's answers (owner, R13), and what they left open.
-  // An agent marks at the end of every review, findings or not.
-  "markReviewRan",
+  // An agent marks at the end of every review, findings or not, and links pull requests.
+  "markReviewRan", "linkPrs", "unlinkPrs",
   "logQuestion", "relayAnswer", "readerBrief", "submitVerdict", "recordReading", "confirmReading", "decisionRounds", "decisionRound", "postRound",
 ];
 /** And these must NOT be agent-reachable, for the reason in the note above. */

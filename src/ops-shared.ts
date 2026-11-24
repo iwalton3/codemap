@@ -18,10 +18,11 @@ import { evalVersion } from "./doc-version.js";
 import { readCached, ensureMaterialized, scopeCurrency, type Projection } from "./materialize.js";
 import type { ScopeStatus, ScopeDiagnostic, LogEvent } from "./eventlog.js";
 import { scopesOnDisk } from "./eventlog.js";
-import { reviewsProjection, findingsProjection, docsProjection, notesProjection, walkthroughsProjection, triageProjection, docsByNode, projectionFor } from "./shared-projections.js";
+import { reviewsProjection, prLinksProjection, findingsProjection, docsProjection, notesProjection, walkthroughsProjection, triageProjection, docsByNode, projectionFor } from "./shared-projections.js";
 import { anchorIndex, derivationsOf, type AnchorIndex, resolveAnchor} from "./anchor-resolve.js";
 import { findingKeyScope, branchKey, branchOf, isBranchKey, isTopicKey, topicOf, normalizeBranch, normalizeFindingKey } from "./review-target.js";
 import { reviewScope, foldReviews, linkReview, markReview, markStale, reviewerKey, type ReviewMark } from "./shared-reviews.js";
+import { PR_LINKS_SCOPE, foldPrLinks, linkPrsEvent, unlinkPrsEvent, normalizePair, prId, type PrLink } from "./shared-pr-links.js";
 import { resolveSidecar, scopeFor, sidecarIdentity, inUniverse, checkSidecarBinding, universeKey, type SidecarConfig } from "./sidecar-config.js";
 import { onArrivals } from "./arrivals.js";
 import { deliveryNote } from "./delivery.js";
@@ -34,7 +35,7 @@ import { join } from "node:path";
 import { ISO_DATE, parseAsOf, type BugWitness } from "./schema.js";
 import { witnessDrift, realDrift } from "./reviews.js";
 import { originSlug, headCommit, currentBranch, isAncestor, defaultBranch, revParse, trunkBase, hasObject, branchHead, trunkRef } from "./git.js";
-import { prIsMerged, prMergedAt, mergedAfter, landingOf, knownPrHead, prHeadForFinding, fetchPrMeta } from "./pr.js";
+import { prIsMerged, prMergedAt, mergedAfter, landingOf, knownPrHead, prHeadForFinding, fetchPrMeta, parsePrRef, type PrMeta } from "./pr.js";
 import { fetchReviewThreads, type GhRunner } from "./pr-push.js";
 import { pullLinear } from "./sidecar.js";
 import { ensureSidecar, sync as sidecarSync, receive as sidecarReceive, readManifests, checkPeers, currentManifest, sidecarLineage, isSameSidecar } from "./sidecar.js";
@@ -313,6 +314,20 @@ async function materializeUniverse(root: string, cfg: SidecarConfig): Promise<Ma
     else if (!fresh) out.blocked.push({ scope: `decisions/${cfg.universe}`, reason: "rows are behind the log; the next sync will retry" });
   } catch (e: any) {
     out.blocked.push({ scope: `decisions/${cfg.universe}`, reason: `could not fold: ${e?.message ?? e}` });
+  }
+  // Links between pull requests, explicitly: a workspace scope, which the loop below skips
+  // as outside this universe.
+  if (existsSync(join(cfg.path, PR_LINKS_SCOPE))) {
+    out.scanned++;
+    try {
+      const { folded, fresh, status, diagnostic } = await ensureMaterialized(root, cfg.path, PR_LINKS_SCOPE, identity, foldPrLinks, prLinksProjection);
+      if (folded) out.folded++;
+      if (diagnostic) out.blocked.push({ scope: PR_LINKS_SCOPE, reason: diagnostic.detail });
+      else if (!fresh) out.blocked.push({ scope: PR_LINKS_SCOPE, reason: "rows are behind the log; the next sync will retry" });
+      else if (status !== "complete") out.blocked.push({ scope: PR_LINKS_SCOPE, reason: status });
+    } catch (e: any) {
+      out.blocked.push({ scope: PR_LINKS_SCOPE, reason: `could not fold: ${e?.message ?? e}` });
+    }
   }
   for (const scope of await scopesOnDisk(cfg.path)) {
     const which = projectionFor(scope);
@@ -1902,8 +1917,9 @@ async function reviewMarksByTarget(root: string): Promise<Map<string, ReviewMark
  * caller's when it has one (the page's own pull request); otherwise `gh`, else the fetched ref,
  * else unknown.
  */
-export async function prReviewMarks(root: string, pr: number | string, opts: { head?: string } = {}): Promise<{ marks: ShownMark[]; head: string | null }> {
-  const head = opts.head ?? currentPrHead(root, String(pr));
+export async function prReviewMarks(root: string, pr: number | string, opts: { head?: string | null } = {}): Promise<{ marks: ShownMark[]; head: string | null }> {
+  // `null` is an answer (the caller asked and nobody knew); only `undefined` means "go and ask".
+  const head = opts.head !== undefined ? opts.head : currentPrHead(root, String(pr));
   return { marks: marksOn(root, await allMarks(root), pr).map((m) => shown(m, head)), head };
 }
 
@@ -1927,6 +1943,107 @@ export async function marksForPrs(root: string, prs: { number: number; headSha: 
     if (marks.length) out[String(p.number)] = marks.map((m) => shown(m, p.headSha));
   }
   return out;
+}
+
+// --- links between pull requests (plan 2026-11-24-pr-review-requests §3) -----------------
+
+/** `owner/repo#N` from a number (read against this universe's GitHub origin), `owner/repo#N`, or a URL. */
+function resolvePrId(root: string, input: unknown): string | { error: string } {
+  const slug = originSlug(root);
+  const ref = parsePrRef(String(input ?? "").trim(), slug ?? undefined);
+  if (ref) return prId(ref.owner, ref.repo, ref.number);
+  return { error: slug
+    ? `"${input}" is not a pull request — pass a number, owner/repo#N, or its GitHub URL`
+    : `"${input}" is not owner/repo#N, and this universe has no GitHub origin to read a bare number against` };
+}
+
+async function readPrLinksCached(root: string, cfg: SidecarConfig): Promise<PrLink[]> {
+  return (await readCached(root, cfg.path, PR_LINKS_SCOPE, sidecarIdentity(cfg), foldPrLinks, prLinksProjection)).value;
+}
+
+/**
+ * Link two pull requests that ship together, optionally saying which must merge first
+ * (`needs`, one of the two). One workspace record, read from either side. Display only.
+ * Re-linking the same pair with the same direction writes nothing.
+ */
+export async function linkPrs(root: string, x: string, y: string, opts: { needs?: string } & Via = {}) {
+  const a = resolvePrId(root, x), b = resolvePrId(root, y);
+  if (typeof a !== "string") return a;
+  if (typeof b !== "string") return b;
+  if (a === b) return { error: `${a} cannot be linked to itself` };
+  let needsFirst: string | undefined;
+  if (opts.needs?.trim()) {
+    const n = resolvePrId(root, opts.needs);
+    if (typeof n !== "string") return n;
+    if (n !== a && n !== b) return { error: `\`needs\` names the one of the two that must merge first — ${n} is neither ${a} nor ${b}` };
+    needsFirst = n;
+  }
+  const pair = normalizePair(a, b, needsFirst);
+  const binding = bind(root, opts);
+  if ("error" in binding) return binding;
+  await ensureSidecar(binding.cfg.path, binding.actor);
+  const now = (await readPrLinksCached(root, binding.cfg)).find((l) => l.a === pair.a && l.b === pair.b);
+  const result = { ok: true, a: pair.a, b: pair.b, needsFirst: needsFirst ?? null };
+  if (now && now.needs === pair.needs) return { ...result, already: true };
+  await linkPrsEvent(binding.cfg.path, binding.actor, pair);
+  await ensureMaterialized(root, binding.cfg.path, PR_LINKS_SCOPE, sidecarIdentity(binding.cfg), foldPrLinks, prLinksProjection);
+  return result;
+}
+
+/** Undo a link. An agent may too: a display-only link carries no authority (plan §3, L8). */
+export async function unlinkPrs(root: string, x: string, y: string, opts: Via = {}) {
+  const a = resolvePrId(root, x), b = resolvePrId(root, y);
+  if (typeof a !== "string") return a;
+  if (typeof b !== "string") return b;
+  const pair = normalizePair(a, b);
+  const binding = bind(root, opts);
+  if ("error" in binding) return binding;
+  if (!(await readPrLinksCached(root, binding.cfg)).some((l) => l.a === pair.a && l.b === pair.b)) return { error: `${pair.a} and ${pair.b} are not linked` };
+  await unlinkPrsEvent(binding.cfg.path, binding.actor, pair);
+  await ensureMaterialized(root, binding.cfg.path, PR_LINKS_SCOPE, sidecarIdentity(binding.cfg), foldPrLinks, prLinksProjection);
+  return { ok: true, a: pair.a, b: pair.b, unlinked: true };
+}
+
+type PrLookup = (ref: { owner: string; repo: string; number: number }) => PrMeta | { error: string };
+
+/**
+ * The pull requests linked to `pr`, each with its title and state (or `unresolved` when `gh`
+ * cannot look it up — the link is still shown), which must merge first, and its review marks
+ * when its repository is a universe in this workspace (`universes`); otherwise it says it
+ * cannot know. `lookup` is `fetchPrMeta` outside tests.
+ */
+export async function prLinks(root: string, pr: string, opts: { universes?: { id: string; path: string }[]; lookup?: PrLookup } = {}) {
+  const self = resolvePrId(root, pr);
+  if (typeof self !== "string") return self;
+  const cfg = resolveSidecar(root);
+  if (!cfg) return { pr: self, links: [], shared: false as const };
+  const lookup = opts.lookup ?? ((r) => fetchPrMeta(r));
+  const links = [];
+  for (const l of await readPrLinksCached(root, cfg)) {
+    if (l.a !== self && l.b !== self) continue;
+    const partner = l.a === self ? l.b : l.a;
+    const [repoPart, num] = partner.split("#") as [string, string];
+    const [owner, repo] = repoPart.split("/") as [string, string];
+    const meta = lookup({ owner, repo, number: Number(num) });
+    const found = "error" in meta ? null : meta;
+    const sibling = (opts.universes ?? []).find((u) => {
+      const s = originSlug(u.path);
+      return !!s && prId(s.owner, s.repo, Number(num)) === partner;
+    });
+    links.push({
+      pr: partner, number: Number(num),
+      /** "together", or which side must merge first. */
+      order: !l.needs ? "together" as const : l[l.needs] === partner ? "partner-first" as const : "this-first" as const,
+      universe: sibling?.id ?? null,
+      unresolved: !found,
+      title: found?.title ?? null, state: found?.state ?? null, draft: found?.draft ?? false, url: found?.url ?? null,
+      lookupError: found ? null : (meta as { error: string }).error,
+      marks: sibling ? (await prReviewMarks(sibling.path, Number(num), { head: found?.headSha ?? null })).marks : null,
+      marksNote: sibling ? null : "review status unknown: not in this workspace",
+      by: l.by.principal, agent: !!l.by.via, at: l.at,
+    });
+  }
+  return { pr: self, links, shared: true as const };
 }
 
 /**

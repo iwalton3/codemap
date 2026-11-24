@@ -31,6 +31,7 @@ import { needsHumanAck, foldFindings, prOfScope, type SharedFinding } from "./sh
 import { foldDocs, type SharedDoc, type UnmatchedAcceptance } from "./shared-docs.js";
 import { foldNotes, type SharedNote } from "./shared-notes.js";
 import { foldReviews, type Reviews, type ReviewMark } from "./shared-reviews.js";
+import type { PrLink } from "./shared-pr-links.js";
 import type { SharedDecisions } from "./shared-decisions.js";
 import { foldTriage, triageSubject, isTombstone, ABSENT_FIELD, type TriageEntry, type Axis, type TriageField } from "./shared-triage.js";
 import { foldGraph, type SharedWiring } from "./shared-graph.js";
@@ -429,6 +430,22 @@ export const reviewsProjection: Projection<Reviews> = {
     const marks = (d.prepare("SELECT body FROM review_marks WHERE scope = ? ORDER BY rowid").all(scope) as unknown as { body: string }[])
       .map((r) => { try { return JSON.parse(r.body) as ReviewMark; } catch { throw new CorruptProjection(`review_marks ${scope} holds an unreadable row`); } });
     return { links, marks };
+  },
+};
+
+/**
+ * Links between pull requests (`links/prs`). A workspace scope, so NOT in `projectionFor`:
+ * `materializeUniverse` folds it explicitly, as it does decisions. See shared-pr-links.ts.
+ */
+export const prLinksProjection: Projection<PrLink[]> = {
+  write(d: DatabaseSync, scope: string, value: PrLink[]): void {
+    d.prepare("DELETE FROM pr_links WHERE scope = ?").run(scope);
+    const ins = d.prepare("INSERT INTO pr_links(scope,a,b,body) VALUES(?,?,?,?)");
+    for (const l of value) ins.run(scope, l.a, l.b, JSON.stringify(l));
+  },
+  read(d: DatabaseSync, scope: string): PrLink[] {
+    return (d.prepare("SELECT body FROM pr_links WHERE scope = ? ORDER BY rowid").all(scope) as unknown as { body: string }[])
+      .map((r) => { try { return JSON.parse(r.body) as PrLink; } catch { throw new CorruptProjection(`pr_links ${scope} holds an unreadable row`); } });
   },
 };
 

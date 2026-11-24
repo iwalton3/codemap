@@ -236,9 +236,22 @@ test("the reviews fold's event vocabulary is pinned to a materializer version", 
   const kinds = [...new Set([...fold.matchAll(/kind === "(review\.[a-zA-Z]+)"/g)].map((m) => m[1]!))].sort();
   assert.deepEqual(kinds, ["review.linked", "review.ran"], "the reviews fold learned or forgot an event — bump MATERIALIZER_VERSION with it");
   const proj = readFileSync("src/shared-projections.ts", "utf8");
-  const body = proj.slice(proj.indexOf("export const reviewsProjection"), proj.indexOf("/** Review topics"));
+  const body = proj.slice(proj.indexOf("export const reviewsProjection"), proj.indexOf("export const prLinksProjection"));
   assert.deepEqual([...new Set([...body.matchAll(/(?:FROM|INTO) (\w+)/g)].map((m) => m[1]!))].sort(),
     ["review_link", "review_marks"], "the reviews projection's tables changed — bump MATERIALIZER_VERSION with them");
+  assert.equal(MATERIALIZER_VERSION, 61, "and record the new number here");
+});
+
+/** The `links/prs` fold's vocabulary and table, pinned the same way (plan 2026-11-24 §3, rides 61). */
+test("the pull-request links fold's vocabulary is pinned to a materializer version", async () => {
+  const { MATERIALIZER_VERSION } = await import("./materialize.js");
+  const src = readFileSync("src/shared-pr-links.ts", "utf8");
+  const fold = src.slice(src.indexOf("export function foldPrLinksReport"), src.indexOf("registerReport("));
+  assert.deepEqual([...new Set([...fold.matchAll(/"(pr\.[a-zA-Z]+)"/g)].map((m) => m[1]!))].sort(), ["pr.linked", "pr.unlinked"],
+    "the links fold learned or forgot an event — bump MATERIALIZER_VERSION with it");
+  const proj = readFileSync("src/shared-projections.ts", "utf8");
+  const body = proj.slice(proj.indexOf("export const prLinksProjection"), proj.indexOf("/** Review topics"));
+  assert.deepEqual([...new Set([...body.matchAll(/(?:FROM|INTO) (\w+)/g)].map((m) => m[1]!))], ["pr_links"]);
   assert.equal(MATERIALIZER_VERSION, 61, "and record the new number here");
 });
 

@@ -3088,6 +3088,10 @@ class PrStoryPage extends Component {
    *   sharedNote: string | null,
    *   marks: ApiMap['/api/pr/marks']['marks'] | null,
    *   markBusy: boolean,
+   *   links: ApiMap['/api/pr/links'] | null,
+   *   linkOther: string,
+   *   linkNeeds: string,
+   *   linkBusy: boolean,
    * }} PrStoryState
    *
    * @returns {PrStoryState}
@@ -3111,6 +3115,7 @@ class PrStoryPage extends Component {
       showElsewhere: false,
       sharedBusy: false, sharedNote: null,
       marks: null, markBusy: false,
+      links: null, linkOther: '', linkNeeds: '', linkBusy: false,
     };
   }
   constructor(props) { super(props); this.state = PrStoryPage.blank(); }
@@ -3133,6 +3138,7 @@ class PrStoryPage extends Component {
     await this.refreshOpenCode();
     await this.loadShared();
     await this.loadMarks();
+    await this.loadLinks();
     if (this.state.offStory) await this.loadOffStory();
   });
 
@@ -3151,6 +3157,74 @@ class PrStoryPage extends Component {
     const st = this.state.story;
     const got = await api('/api/pr/marks', { u: this.props.params.universe, pr: this.props.params.pr, head: st ? st.refs.head : '' }).catch(() => null);
     this.state.marks = got && Array.isArray(got.marks) ? got.marks : null;
+  }
+
+  /** Pull requests linked to this one (one workspace record, read from either side). */
+  async loadLinks() {
+    const got = await api('/api/pr/links', { u: this.props.params.universe, pr: this.props.params.pr }).catch(() => null);
+    this.state.links = got || null;
+  }
+
+  /** Link, or relink with a new direction. `needs` is '', 'this' or 'that': which must merge first. */
+  async linkPr() {
+    const d = this.state.links, other = this.state.linkOther.trim();
+    if (!d || isErr(d) || !other) return;
+    this.state.linkBusy = true;
+    try {
+      const needs = this.state.linkNeeds === 'this' ? d.pr : this.state.linkNeeds === 'that' ? other : '';
+      const r = await postSeen('/api/shared/link_prs', { u: this.props.params.universe, a: d.pr, b: other, needs });
+      if (r && !r.error) { this.state.linkOther = ''; this.state.linkNeeds = ''; }
+      await this.loadLinks();
+    } finally { this.state.linkBusy = false; }
+  }
+
+  /** @param {string} partner */
+  async unlinkPr(partner) {
+    const d = this.state.links;
+    if (!d || isErr(d)) return;
+    this.state.linkBusy = true;
+    try {
+      await postSeen('/api/shared/unlink_prs', { u: this.props.params.universe, a: d.pr, b: partner });
+      await this.loadLinks();
+    } finally { this.state.linkBusy = false; }
+  }
+
+  /** The "Linked PRs" box: partner, title, state, merge order, and its review marks. */
+  linksEl() {
+    const d = this.state.links;
+    if (!d) return html``;
+    // A universe without a GitHub origin has no owner/repo#N to link by: say so, not nothing.
+    if (isErr(d)) return html`<div class="prlinks dim fs">linked pull requests: ${d.error}</div>`;
+    if (!d.shared) return html``;
+    return html`<div class="prlinks">
+      <div class="prlinks-head">linked pull requests <span class="dim">· display only, nothing is blocked</span></div>
+      ${when(!d.links.length, () => html`<div class="dim fs">none — link the pull request this one ships with, or one it must wait for.</div>`)}
+      ${each(d.links, l => html`<div class="prlink">
+        ${l.universe
+          ? html`<a class="prlink-pr" href="${href(prUrl(l.universe, String(l.number)))}">${l.pr}</a>`
+          : l.url ? html`<a class="prlink-pr" href="${l.url}" target="_blank" rel="noreferrer">${l.pr} ↗</a>` : html`<span class="prlink-pr">${l.pr}</span>`}
+        ${l.unresolved
+          ? html`<span class="dim" title="${l.lookupError || ''}">could not be looked up</span>`
+          : html`<span class="prtitle">${l.title}</span> <span class="prbadge">${(l.state || '').toLowerCase()}${l.draft ? ' · draft' : ''}</span>`}
+        ${l.order === 'partner-first' ? html`<span class="warn prlink-order">needs ${l.pr} merged first</span>`
+          : l.order === 'this-first' ? html`<span class="dim prlink-order">${l.pr} needs this merged first</span>`
+          : html`<span class="dim prlink-order">merges together</span>`}
+        ${l.marks
+          ? (l.marks.length ? html`${each(l.marks, m => reviewMarkEl(m, { short: true }), m => m.by + (m.agent ? '/agent' : ''))}` : html`<span class="dim">not reviewed</span>`)
+          : html`<span class="dim">${l.marksNote}</span>`}
+        <button class="prlink-unlink" disabled="${this.state.linkBusy}" title="remove this link for the whole team" on-click="${() => this.unlinkPr(l.pr)}">unlink</button>
+      </div>`, l => l.pr)}
+      <div class="prlink-form">
+        <input class="prlink-other" placeholder="owner/repo#N, or a number in this repository" value="${this.state.linkOther}"
+          on-input="${(e) => { this.state.linkOther = e.target.value; }}">
+        <select class="prlink-needs" on-change="${(e) => { this.state.linkNeeds = e.target.value; }}">
+          <option value="" selected="${this.state.linkNeeds === ''}">merge together</option>
+          <option value="that" selected="${this.state.linkNeeds === 'that'}">it must merge first</option>
+          <option value="this" selected="${this.state.linkNeeds === 'this'}">this must merge first</option>
+        </select>
+        <button class="prlink-add" disabled="${this.state.linkBusy || !this.state.linkOther.trim()}" on-click="${() => this.linkPr()}">link</button>
+      </div>
+    </div>`;
   }
 
   /** A person's "I reviewed this", at the head this page is showing — not whatever was pushed since. */
@@ -4127,6 +4201,7 @@ class PrStoryPage extends Component {
           <button on-click="${() => this.openPush('viewed')}" title="tick the per-file viewed boxes on GitHub for files you have fully signed off here, so both tools agree about what has been read.">push viewed state to GitHub</button>
           <button on-click="${() => this.openResolveSync()}" title="compare which of your posted findings are settled here against which conversations are resolved on the pull request — for when the submitter fixed it and left the comment open.">sync resolved state</button>
         </div>
+        ${this.linksEl()}
         ${this.findingsPanelEl(u)}
         ${this.pushPanelEl()}
         ${this.resolveSyncEl()}

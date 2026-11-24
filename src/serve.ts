@@ -266,6 +266,8 @@ async function api(path: string, q: URLSearchParams): Promise<unknown> {
       return shared.sharedStatus(root);
     case "/api/shared/staged":
       return shared.stagedWrites(root);
+    case "/api/pr/links":
+      return shared.prLinks(root, q.get("pr") ?? "", { universes: ws.universes.map((x) => ({ id: x.id, path: x.path })) });
     case "/api/pr/marks":
       return shared.prReviewMarks(root, q.get("pr") ?? "", { head: q.get("head") || undefined });
     case "/api/shared/hub":
@@ -651,7 +653,7 @@ async function serveRequest(req: IncomingMessage, res: ServerResponse): Promise<
       const action = url.pathname.slice("/api/shared/".length);
       // Which of these write `.codemap/`. Named explicitly: a new action that mutates
       // and is not listed here races the rest of the server silently.
-      const TOUCHES_LOCAL = new Set(["sync", "pull", "publish_docs", "publish_notes", "publish_triage", "publish_graph", "mark_reviewed"]);
+      const TOUCHES_LOCAL = new Set(["sync", "pull", "publish_docs", "publish_notes", "publish_triage", "publish_graph", "mark_reviewed", "link_prs", "unlink_prs"]);
       const run = <T>(fn: () => Promise<T>): Promise<T> =>
         TOUCHES_LOCAL.has(action) ? withLock(root, fn) : fn();
       let out: unknown;
@@ -659,6 +661,9 @@ async function serveRequest(req: IncomingMessage, res: ServerResponse): Promise<
         case "sync": out = await run(() => shared.sharedSync(root)); break;
         // "A review ran on this pull request" — a person's, from the PR page, at the head it showed.
         case "mark_reviewed": out = await run(() => shared.markReviewRan(root, pr, { headSha: body.headSha || undefined })); break;
+        // Links between pull requests, from the PR page's "Linked PRs" box.
+        case "link_prs": out = await run(() => shared.linkPrs(root, String(body.a ?? ""), String(body.b ?? ""), { needs: body.needs || undefined })); break;
+        case "unlink_prs": out = await run(() => shared.unlinkPrs(root, String(body.a ?? ""), String(body.b ?? ""))); break;
         // The tab's transaction (plan 4.2): the page stages its writes under its tab id and
         // syncs them in the background; a refusal comes back from `sync` with its conflicts.
         case "begin": out = await shared.beginTransaction(root); break;

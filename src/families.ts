@@ -11,6 +11,7 @@ import "./shared-docs.js";
 import "./shared-findings.js";
 import "./shared-graph.js";
 import "./shared-notes.js";
+import "./shared-pr-links.js";
 import "./shared-reviews.js";
 import "./shared-standard.js";
 import "./shared-topics.js";

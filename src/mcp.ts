@@ -1796,6 +1796,29 @@ const tools: Tool[] = [
     },
   },
   {
+    name: "link_prs",
+    description: "Link two pull requests so each one's page shows the other, with its title, state and review marks. Two uses: a FE + BE pair that ships together (e.g. a React PR and the API PR it needs) — link them with no direction; and \"needs X before merge\", for a PR that must wait for another, on a different ticket too — pass `needs` naming the one that must merge first. Display only: nothing is blocked. One record for the whole workspace, so link once from either side. A pull request is a number (in this universe's repository), owner/repo#N, or its GitHub URL. Re-linking with a different `needs` replaces the direction.",
+    inputSchema: obj({
+      a: { type: "string", description: "One pull request." },
+      b: { type: "string", description: "The other, usually in another repository: owner/repo#N." },
+      needs: { type: "string", description: "Optional: the one of the two that must merge FIRST. Omit for \"merge together\"." },
+      model: { type: "string", description: "Your model id, if you know it. Never guess." },
+    }, ["a", "b"]),
+    mutates: true,
+    handler: (a, c) => shared.linkPrs(c.universe.path, a.a, a.b, { needs: a.needs, model: a.model }),
+  },
+  {
+    name: "unlink_prs",
+    description: "Remove a link between two pull requests (`link_prs`) that you judge wrong. Logged like any act, and a person can link them again from the PR page.",
+    inputSchema: obj({
+      a: { type: "string", description: "One pull request." },
+      b: { type: "string", description: "The other." },
+      model: { type: "string", description: "Your model id, if you know it. Never guess." },
+    }, ["a", "b"]),
+    mutates: true,
+    handler: (a, c) => shared.unlinkPrs(c.universe.path, a.a, a.b, { model: a.model }),
+  },
+  {
     name: "shared_findings",
     description: "Findings on the sidecar for a pull request — everyone's, not just yours. Read this before filing: a finding somebody has already raised and refuted does not need raising again.\n\nTwo different questions, and they are NOT the same list:\n  • `tier` — how settled each finding is. `unconfirmed` is the untriaged pile: filed, and nobody has weighed in. That is what \"what still needs triage\" means, and it is what you want when somebody asks for the ones not confirmed yet. Also `confirmed` (somebody stood behind it), `doubted` (refuted, withdrawn, or carrying a refuting verdict) and `settled` (closed).\n  • `queue:true` — what is waiting on a PERSON: promoted, confirmed by somebody, or with an outstanding request. An UNTRIAGED finding is waiting on nobody by that definition, so the queue deliberately does not contain it — triaging one is what PUTS it there.\n\n`tiers` on the answer counts all four whatever you filtered by, so the shape of the pull request is visible from any call. A finding a person's decision holds is marked `held` (which decision, and why), or `held: \"unknown\"` when the decisions log cannot be read.",
     inputSchema: obj({

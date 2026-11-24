@@ -889,6 +889,11 @@ function migrate(d: DatabaseSync): void {
       body TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS ix_review_marks_target ON review_marks(target);
+    -- Links between pull requests, folded from the workspace scope links/prs. See shared-pr-links.ts.
+    CREATE TABLE IF NOT EXISTS pr_links (
+      scope TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, body TEXT NOT NULL,
+      PRIMARY KEY (scope, a, b)
+    );
 
     -- Review topics and their walkthroughs, folded from topics/<universe> and
     -- topic-walkthrough/<universe>/t-<hex>. See shared-topics.ts. A topic walkthrough is

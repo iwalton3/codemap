@@ -1,0 +1,142 @@
+/**
+ * Links between pull requests (plan 2026-11-24-pr-review-requests §3): the fold RUN on
+ * hand-built events, then the ops through a real (local) sidecar. `lookup` stands in for `gh`.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { readScope } from "./eventlog.js";
+import { testEvent } from "./test-events.js";
+import { appendUnfolded } from "./test-door.js";
+import { foldPrLinks, foldPrLinksReport, linkPrsEvent, PR_LINKS_SCOPE } from "./shared-pr-links.js";
+import { prLinksProjection } from "./shared-projections.js";
+import { db } from "./db.js";
+import { init } from "./ops.js";
+import * as shared from "./ops-shared.js";
+import type { Actor } from "./schema.js";
+import { discard } from "./test-tmp.js";
+
+const ana: Actor = { principal: "ana@x.com" };
+const API = "acme/api#7", WEB = "acme/web#3";
+let n = 0;
+const ev = (kind: string, data: Record<string, unknown>) =>
+  testEvent({ id: `e${String(++n).padStart(4, "0")}`, kind, subject: "s", actor: ana, data });
+const rows = (events: any[]) => foldPrLinks(events).map((l) => `${l.a} ${l.b}${l.needs ? " " + l.needs : ""}`);
+
+test("link, re-link with a direction, unlink", () => {
+  assert.deepEqual(rows([ev("pr.linked", { a: API, b: WEB })]), [`${API} ${WEB}`]);
+  assert.deepEqual(rows([ev("pr.linked", { a: API, b: WEB }), ev("pr.linked", { a: API, b: WEB, needs: "b" })]), [`${API} ${WEB} b`],
+    "a changed direction replaces, one row");
+  assert.deepEqual(rows([ev("pr.linked", { a: API, b: WEB, needs: "a" }), ev("pr.unlinked", { a: API, b: WEB })]), []);
+});
+
+test("an unlink with no link is refused; malformed pairs are refused as shapes", () => {
+  const r = foldPrLinksReport([
+    ev("pr.unlinked", { a: API, b: WEB }),
+    ev("pr.linked", { a: WEB, b: API }),              // out of order: the writer normalizes, so this is malformed
+    ev("pr.linked", { a: API, b: API }),
+    ev("pr.linked", { a: "Acme/API#7", b: WEB }),     // not lowercased
+    ev("pr.linked", { a: "7", b: WEB }),
+    ev("pr.linked", { a: API, b: WEB, needs: "both" }),
+  ]);
+  assert.deepEqual(r.refused.map((x) => x.cls), ["state", "shape", "shape", "shape", "shape", "shape"]);
+  assert.deepEqual(r.value, []);
+});
+
+test("the door refuses an unlink of nothing at write time; a planted one is refused on read", async () => {
+  const side = mkdtempSync(join(tmpdir(), "codemap-links-"));
+  try {
+    await linkPrsEvent(side, ana, { a: API, b: WEB });
+    await appendUnfolded(side, PR_LINKS_SCOPE, ana, "pr.unlinked", "s", { a: API, b: "acme/web#9" });
+    const events = await readScope(side, PR_LINKS_SCOPE);
+    assert.deepEqual(foldPrLinksReport(events).refused.map((x) => x.cls), ["state"]);
+  } finally { discard(side); }
+});
+
+test("the projection round-trips the fold", () => {
+  const root = mkdtempSync(join(tmpdir(), "codemap-links-db-"));
+  try {
+    const value = foldPrLinks([ev("pr.linked", { a: API, b: WEB, needs: "a" }), ev("pr.linked", { a: "acme/api#8", b: WEB })]);
+    prLinksProjection.write(db(root), PR_LINKS_SCOPE, value);
+    assert.deepEqual(JSON.parse(JSON.stringify(prLinksProjection.read(db(root), PR_LINKS_SCOPE))), JSON.parse(JSON.stringify(value)));
+  } finally { discard(root); }
+});
+
+// --- the ops ---------------------------------------------------------------------------
+
+/** Two universes on one sidecar, `acme/api` and `acme/web`, each with a GitHub origin and a commit. */
+async function workspace() {
+  const base = mkdtempSync(join(tmpdir(), "codemap-links-ops-"));
+  const make = async (name: string) => {
+    const root = join(base, name);
+    mkdirSync(join(root, "src"), { recursive: true });
+    mkdirSync(join(root, ".codemap"), { recursive: true });
+    const git = (...a: string[]) => spawnSync("git", ["-c", "user.email=ana@x.com", "-c", "user.name=ana", ...a], { cwd: root, encoding: "utf8" }).stdout.trim();
+    git("init", "-q", "-b", "main");
+    git("config", "user.email", "ana@x.com"); git("config", "user.name", "ana");
+    // Never fetched or pushed: only `originSlug` reads it.
+    git("remote", "add", "origin", `https://github.com/Acme/${name}.git`);
+    writeFileSync(join(root, "src/x.ts"), `export const ${name} = 1;\n`);
+    writeFileSync(join(root, ".gitignore"), ".codemap/\n");
+    writeFileSync(join(root, ".codemap", "sidecar"), join(base, "side"), "utf8");
+    git("add", "-A"); git("commit", "-q", "-m", "init");
+    await init(root);
+    return { id: name, path: root, head: git("rev-parse", "HEAD") };
+  };
+  const api = await make("api"), web = await make("web");
+  return { api, web, universes: [api, web], cleanup: () => discard(base) };
+}
+
+const lookup = (ref: { owner: string; repo: string; number: number }) =>
+  ref.number === 404 ? { error: "gh: not found" }
+    : { number: ref.number, title: `${ref.repo} change`, state: "OPEN", draft: false, url: `https://github.com/${ref.owner}/${ref.repo}/pull/${ref.number}`, headSha: "f".repeat(40) } as any;
+
+test("a link reads from both pull requests, with the partner's title, order and review marks", async () => {
+  const w = await workspace();
+  try {
+    const l = await shared.linkPrs(w.api.path, "7", "acme/web#3", { needs: "acme/web#3" }) as any;
+    assert.equal(l.error, undefined, l.error);
+    assert.deepEqual([l.a, l.b, l.needsFirst], [API, WEB, WEB], "a bare number reads against this universe's origin, lowercased");
+    // The web universe marks its PR reviewed at the head the partner lookup reports.
+    const m = await shared.markReviewRan(w.web.path, 3, { headSha: "f".repeat(40) }) as any;
+    assert.equal(m.error, undefined, m.error);
+
+    const fromApi = await shared.prLinks(w.api.path, "7", { universes: w.universes, lookup }) as any;
+    assert.deepEqual(fromApi.links.map((x: any) => [x.pr, x.order, x.title, x.universe, x.marks.map((k: any) => k.stale)]),
+      [[WEB, "partner-first", "web change", "web", [false]]]);
+    const fromWeb = await shared.prLinks(w.web.path, "3", { universes: w.universes, lookup }) as any;
+    assert.deepEqual(fromWeb.links.map((x: any) => [x.pr, x.order, x.marks]), [[API, "this-first", []]], "the other side sees it too");
+
+    assert.equal((await shared.linkPrs(w.web.path, "3", "acme/api#7", { needs: "acme/web#3" }) as any).already, true, "B↔A is A↔B");
+    await shared.linkPrs(w.api.path, "7", "acme/web#3");
+    assert.equal((await shared.prLinks(w.api.path, "7", { universes: w.universes, lookup }) as any).links[0].order, "together");
+  } finally { w.cleanup(); }
+});
+
+test("an unresolvable or out-of-workspace partner is kept and says what it cannot know", async () => {
+  const w = await workspace();
+  try {
+    await shared.linkPrs(w.api.path, "7", "other/repo#404");
+    const r = await shared.prLinks(w.api.path, "7", { universes: w.universes, lookup }) as any;
+    assert.equal(r.links.length, 1);
+    assert.equal(r.links[0].unresolved, true);
+    assert.equal(r.links[0].marks, null);
+    assert.match(r.links[0].marksNote, /not in this workspace/);
+  } finally { w.cleanup(); }
+});
+
+test("refusals: itself, a needs that is neither, an unlink of nothing, and no GitHub origin for a bare number", async () => {
+  const w = await workspace();
+  try {
+    assert.match(String((await shared.linkPrs(w.api.path, "7", "acme/api#7") as any).error), /itself/);
+    assert.match(String((await shared.linkPrs(w.api.path, "7", WEB, { needs: "acme/web#4" }) as any).error), /neither/);
+    assert.match(String((await shared.unlinkPrs(w.api.path, "7", WEB) as any).error), /not linked/);
+    spawnSync("git", ["remote", "remove", "origin"], { cwd: w.api.path });
+    assert.match(String((await shared.linkPrs(w.api.path, "7", WEB) as any).error), /no GitHub origin/);
+    assert.equal((await shared.linkPrs(w.api.path, API, WEB) as any).error, undefined, "a full id needs no origin");
+    assert.equal((await shared.unlinkPrs(w.api.path, WEB, API) as any).unlinked, true);
+  } finally { w.cleanup(); }
+});

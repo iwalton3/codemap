@@ -62,8 +62,12 @@ const SHARED_KINDS = ["findings/", "bugs/", "docs/", "notes/", "walkthrough/", "
  * an agent logs the question they were asked — but every decisions scope (the workspace's
  * `law/decisions` and each legacy `decisions/<universe>`) folds together, so it is materialized
  * by `cachedDecisions`. See `src/shared-decisions.ts`.
+ *
+ * `links/` travels too and is authored (somebody linked two pull requests), but it is ONE
+ * workspace scope, which the per-universe loop skips as outside the universe — so it is folded
+ * explicitly as well. See `src/shared-pr-links.ts`.
  */
-const MERGED_KINDS = ["standard/", "law/", "decisions/"];
+const MERGED_KINDS = ["standard/", "law/", "decisions/", "links/"];
 
 test("exactly the authored entity kinds travel", () => {
   const src = readFileSync("src/shared-projections.ts", "utf8");
@@ -90,6 +94,10 @@ test("the standard and the decisions are materialized explicitly, since nothing 
   assert.match(
     readFileSync("src/ops-shared.ts", "utf8"), /await cachedDecisions\(root, cfg\)/,
     "`materializeUniverse` no longer folds the decisions, and `projectionFor` does not either",
+  );
+  assert.match(
+    readFileSync("src/ops-shared.ts", "utf8"), /ensureMaterialized\(root, cfg\.path, PR_LINKS_SCOPE, identity, foldPrLinks, prLinksProjection\)/,
+    "`materializeUniverse` no longer folds the links between pull requests, and `projectionFor` does not either",
   );
 });
 

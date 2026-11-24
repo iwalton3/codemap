@@ -156,6 +156,7 @@ async function lockedOut(r) {
  *   '/api/shared/staged':       Awaited<ReturnType<Shared['stagedWrites']>>,
  *   '/api/shared/hub':          Awaited<ReturnType<Shared['sharedHub']>>,
  *   '/api/pr/marks':            Awaited<ReturnType<Shared['prReviewMarks']>>,
+ *   '/api/pr/links':            Awaited<ReturnType<Shared['prLinks']>>,
  *   '/api/findings/backlog':    Awaited<ReturnType<Shared['findingBacklog']>>,
  *   '/api/decisions':           Awaited<ReturnType<Ops['decisionRounds']>>,
  *   '/api/decisions/round':     Awaited<ReturnType<Ops['decisionRound']>>,
