@@ -390,3 +390,15 @@ test("C11: an agent reads back the mark it wrote, by any spelling of the branch"
     assert.deepEqual(marks.map((m: any) => [m.target, m.headSha, m.agent]), [["branch:feature", r.first, true]], read!);
   } finally { r.cleanup(); }
 });
+
+test("C2: the hub counts a branch's mark on the pull request it was linked to", async () => {
+  const r = await repo();
+  try {
+    await shared.markReviewRan(r.root, "branch:feature", { headSha: r.first });
+    await shared.linkReviewOp(r.root, "41", "feature");
+    const hub = await shared.sharedHub(r.root) as any;
+    const row = (k: string) => hub.prs.find((p: any) => p.pr === k);
+    assert.deepEqual([row("41")?.marks, row("41")?.total], [1, 0], "a PR with no findings gets a row for the mark it carries");
+    assert.equal(row("branch:feature")?.marks, 1, "the branch row keeps its own");
+  } finally { r.cleanup(); }
+});

@@ -1955,9 +1955,9 @@ function marksOn(root: string, marks: ReviewMark[], pr: number | string): Review
 }
 
 /** Every mark on the record, keyed by target, for one read across a list (the hub). */
-async function reviewMarksByTarget(root: string): Promise<Map<string, ReviewMark[]>> {
+function reviewMarksByTarget(all: ReviewMark[]): Map<string, ReviewMark[]> {
   const out = new Map<string, ReviewMark[]>();
-  for (const m of await allMarks(root)) {
+  for (const m of all) {
     const list = out.get(m.target);
     if (list) list.push(m); else out.set(m.target, [m]);
   }
@@ -3299,11 +3299,22 @@ export async function sharedHub(root: string) {
   // disk would miss a finding filed on a machine with no sidecar.
   // And every target somebody marked reviewed, findings or not: "reviewed, nothing found" is
   // the row this list could not show while it was built from findings alone.
-  const marks = await reviewMarksByTarget(root);
+  //
+  // A pull request's row counts what its page shows (owner, round 2026-11-24-pr-review-requests-r1
+  // C2: "Roll marks onto PR row"): each reviewer's latest mark across it and the branches it was
+  // opened from, so a branch mark gives a PR with no findings a row. The branch's own row keeps
+  // its count; findings stay one row per key.
+  const all = await allMarks(root);
+  const marks = reviewMarksByTarget(all);
   const counted = await findingCountsByPr(root);
-  for (const key of marks.keys()) if (!counted.some((c) => c.pr === key)) counted.push({ pr: key, total: 0, waiting: 0, unshared: 0 });
+  const addRow = (key: string) => { if (!counted.some((c) => c.pr === key)) counted.push({ pr: key, total: 0, waiting: 0, unshared: 0 }); };
+  for (const key of marks.keys()) {
+    addRow(key);
+    const branch = branchOf(key);
+    if (branch !== null) for (const pr of prsLinkedTo(root, branch)) addRow(pr);
+  }
   const prs = counted
-    .map((p) => ({ ...p, marks: marks.get(p.pr)?.length ?? 0 }))
+    .map((p) => ({ ...p, marks: /^\d+$/.test(p.pr) ? marksOn(root, all, p.pr).length : marks.get(p.pr)?.length ?? 0 }))
     // Newest first where the key is a number, which is what a pull request key is;
     // anything else sorts after rather than being dropped.
     .sort((a, b) => (Number(b.pr) || -1) - (Number(a.pr) || -1) || a.pr.localeCompare(b.pr))
