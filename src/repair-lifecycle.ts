@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { gitBin, isAncestor, originSlug, revParse, trunkRef } from "./git.js";
+import { gitBin, ghBin, isAncestor, originSlug, revParse, trunkRef } from "./git.js";
 import { linkedBranches, prsLinkedTo, readCachedSnapshot } from "./store.js";
 import type { SharedFinding } from "./shared-findings.js";
 import type { RepairEvidenceInput } from "./repair-records.js";
@@ -39,7 +39,7 @@ function linkedRepairLanded(root: string, finding: SharedFinding, checked: strin
     const key = `${root}\0${slug.owner}/${slug.repo}\0${pr}\0${checked}\0${trunk}\0${JSON.stringify(files)}`;
     const cached = prLanding.get(key);
     if (cached && Date.now() - cached.at < 60_000) { if (cached.landed) return true; continue; }
-    const reply = spawnSync("gh", ["pr", "view", pr, "--repo", `${slug.owner}/${slug.repo}`, "--json", "state,headRefOid,mergeCommit"],
+    const reply = spawnSync(ghBin(), ["pr", "view", pr, "--repo", `${slug.owner}/${slug.repo}`, "--json", "state,headRefOid,mergeCommit"],
       { encoding: "utf8", timeout: 8_000, maxBuffer: 1024 * 1024 });
     let landed = false;
     try {
@@ -69,7 +69,7 @@ function githubHead(root: string, pr: string): { branch: string } | { why: strin
   const key = `${slug.owner}/${slug.repo}#${pr}`;
   const hit = prHeads.get(key);
   if (hit && Date.now() - hit.at < 60_000) return hit.head;
-  const reply = spawnSync("gh", ["pr", "view", pr, "--repo", `${slug.owner}/${slug.repo}`, "--json", "headRefName"],
+  const reply = spawnSync(ghBin(), ["pr", "view", pr, "--repo", `${slug.owner}/${slug.repo}`, "--json", "headRefName"],
     { encoding: "utf8", timeout: 8_000, maxBuffer: 1024 * 1024 });
   let head: { branch: string } | { why: string };
   try {

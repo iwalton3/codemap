@@ -23,7 +23,7 @@ import { complexityOf, MONEY_RX, reviewTriageFor, setTriageBatch } from "./triag
 import { readTriage } from "./store.js";
 import type { Importance } from "./schema.js";
 import type { Complexity } from "./schema.js";
-import { revParse, mergeBase, hasObject, fetchRef, numstat, readBlobs, isGitRepo, originSlug, prBaseCommit, isAncestor, gitBin, defaultBranch } from "./git.js";
+import { revParse, mergeBase, hasObject, fetchRef, numstat, readBlobs, isGitRepo, originSlug, prBaseCommit, isAncestor, gitBin, ghBin, defaultBranch } from "./git.js";
 import { splitSpec, buildStory, layerOf, spineRole, type PrStory, type StoryStep, type StoryChapter, backendSpineRole } from "./pr-story.js";
 import { planPromotion, type Promotion } from "./pr-promote.js";
 import { sameBody } from "./normalize.js";
@@ -46,7 +46,7 @@ const sameRepo = (a: { owner: string; repo: string }, b: { owner: string; repo: 
   a.owner.toLowerCase() === b.owner.toLowerCase() && a.repo.toLowerCase() === b.repo.toLowerCase();
 
 function gh(args: string[], cwd?: string, timeout = 120_000): { ok: boolean; out: string; err: string } {
-  const r = spawnSync("gh", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout });
+  const r = spawnSync(ghBin(), args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout });
   return { ok: r.status === 0, out: r.stdout ?? "", err: (r.stderr ?? "").trim() };
 }
 
@@ -191,9 +191,9 @@ export function mergedAfter(prs: string[], createdAt: string, mergedAt: (n: numb
 /** Asked once per PATH: it was a process spawn on every PR resolution, cache hit or not. */
 const ghOnPath = new Map<string, boolean>();
 export function ghAvailable(): boolean {
-  const path = process.env.PATH ?? "";
+  const path = `${ghBin()}\0${process.env.PATH ?? ""}`;
   let ok = ghOnPath.get(path);
-  if (ok === undefined) ghOnPath.set(path, ok = spawnSync("gh", ["--version"], { encoding: "utf8" }).status === 0);
+  if (ok === undefined) ghOnPath.set(path, ok = spawnSync(ghBin(), ["--version"], { encoding: "utf8" }).status === 0);
   return ok;
 }
 
