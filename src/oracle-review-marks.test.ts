@@ -74,8 +74,10 @@ test("a review mark reaches a teammate, carries onto the pull request, and goes 
     });
 
     await step("izzie re-reviews the pull request at the new head", async () => {
-      const m = await markReviewRan(izzie.repo, 41, { headSha: second }) as Record<string, unknown>;
+      // No headSha: the default an agent is told to rely on resolves the pull request's head.
+      const m = await markReviewRan(izzie.repo, 41) as Record<string, unknown>;
       assert.equal(m.error, undefined, String(m.error));
+      assert.equal(m.headSha, second, "the head the pull request is at now that it was resolved");
       await sharedSync(izzie.repo);
     });
 

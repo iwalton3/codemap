@@ -22,7 +22,7 @@ import { reviewsProjection, prLinksProjection, findingsProjection, docsProjectio
 import { anchorIndex, derivationsOf, type AnchorIndex, resolveAnchor} from "./anchor-resolve.js";
 import { findingKeyScope, branchKey, branchOf, isBranchKey, isTopicKey, topicOf, normalizeBranch, normalizeFindingKey } from "./review-target.js";
 import { reviewScope, foldReviews, linkReview, markReview, markStale, reviewerKey, type ReviewMark } from "./shared-reviews.js";
-import { PR_LINKS_SCOPE, foldPrLinks, linkPrsEvent, unlinkPrsEvent, normalizePair, prId, type PrLink } from "./shared-pr-links.js";
+import { PR_LINKS_SCOPE, foldPrLinks, linkPrsEvent, unlinkPrsEvent, normalizePair, prId, isPrId, type PrLink } from "./shared-pr-links.js";
 import { resolveSidecar, scopeFor, sidecarIdentity, inUniverse, checkSidecarBinding, universeKey, type SidecarConfig } from "./sidecar-config.js";
 import { onArrivals } from "./arrivals.js";
 import { deliveryNote } from "./delivery.js";
@@ -1951,7 +1951,9 @@ export async function marksForPrs(root: string, prs: { number: number; headSha: 
 function resolvePrId(root: string, input: unknown): string | { error: string } {
   const slug = originSlug(root);
   const ref = parsePrRef(String(input ?? "").trim(), slug ?? undefined);
-  if (ref) return prId(ref.owner, ref.repo, ref.number);
+  // The door's own test, so anything it would refuse is an answer here rather than a throw.
+  const id = ref ? prId(ref.owner, ref.repo, ref.number) : null;
+  if (isPrId(id)) return id;
   return { error: slug
     ? `"${input}" is not a pull request — pass a number, owner/repo#N, or its GitHub URL`
     : `"${input}" is not owner/repo#N, and this universe has no GitHub origin to read a bare number against` };

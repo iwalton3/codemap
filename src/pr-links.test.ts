@@ -134,6 +134,9 @@ test("refusals: itself, a needs that is neither, an unlink of nothing, and no Gi
     assert.match(String((await shared.linkPrs(w.api.path, "7", "acme/api#7") as any).error), /itself/);
     assert.match(String((await shared.linkPrs(w.api.path, "7", WEB, { needs: "acme/web#4" }) as any).error), /neither/);
     assert.match(String((await shared.unlinkPrs(w.api.path, "7", WEB) as any).error), /not linked/);
+    for (const bad of ["acme/api#0", "acme/a:pi#3", "#0"]) {
+      assert.match(String((await shared.linkPrs(w.api.path, "7", bad) as any).error), /not a pull request/, `${bad} is an answer, not a throw`);
+    }
     spawnSync("git", ["remote", "remove", "origin"], { cwd: w.api.path });
     assert.match(String((await shared.linkPrs(w.api.path, "7", WEB) as any).error), /no GitHub origin/);
     assert.equal((await shared.linkPrs(w.api.path, API, WEB) as any).error, undefined, "a full id needs no origin");
