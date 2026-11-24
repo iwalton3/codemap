@@ -3087,6 +3087,10 @@ class PrStoryPage extends Component {
    *   sharedBusy: boolean,
    *   sharedNote: string | null,
    *   marks: Exclude<ApiMap['/api/pr/marks'], { error: string }>['marks'] | null,
+   *   marksErr: string | null,
+   *   linksErr: string | null,
+   *   sharedErr: string | null,
+   *   offStoryErr: string | null,
    *   markBusy: boolean,
    *   links: ApiMap['/api/pr/links'] | null,
    *   linkOther: string,
@@ -3116,6 +3120,8 @@ class PrStoryPage extends Component {
       sharedBusy: false, sharedNote: null,
       marks: null, markBusy: false,
       links: null, linkOther: '', linkNeeds: '', linkBusy: false,
+      // Why each read failed, so a failure renders as one and not as "none" (round r1, C6).
+      marksErr: null, linksErr: null, sharedErr: null, offStoryErr: null,
     };
   }
   constructor(props) { super(props); this.state = PrStoryPage.blank(); }
@@ -3142,27 +3148,21 @@ class PrStoryPage extends Component {
     if (this.state.offStory) await this.loadOffStory();
   });
 
-  /**
-   * The team's findings for this pull request, from the canonical table.
-   *
-   * Loaded with the PAGE and not with the findings panel, because the panel's own
-   * button carries the count — and a count that waits for the panel to be opened is
-   * how a pull request with ten shared findings displayed `findings (0)`.
-   *
-   * Read-only here: corroborating, acknowledging and accepting as a bug live on the
-   * shared page, and a second copy of that surface is one more thing to keep in step.
-   */
   /** Who has marked this pull request reviewed, stale against the head this page shows. */
   async loadMarks() {
     const st = this.state.story;
-    const got = await api('/api/pr/marks', { u: this.props.params.universe, pr: this.props.params.pr, head: st ? st.refs.head : '' }).catch(() => null);
-    this.state.marks = got && Array.isArray(got.marks) ? got.marks : null;
+    const got = await api('/api/pr/marks', { u: this.props.params.universe, pr: this.props.params.pr, head: st ? st.refs.head : '' })
+      .catch((e) => ({ error: e.message }));
+    this.state.marksErr = isErr(got) ? got.error : null;
+    this.state.marks = isErr(got) ? null : got.marks;
   }
 
   /** Pull requests linked to this one (one workspace record, read from either side). */
   async loadLinks() {
-    const got = await api('/api/pr/links', { u: this.props.params.universe, pr: this.props.params.pr }).catch(() => null);
-    this.state.links = got || null;
+    // An `{error}` ANSWER (no GitHub origin) renders as itself; only a failed read is `linksErr`.
+    const got = await api('/api/pr/links', { u: this.props.params.universe, pr: this.props.params.pr }).catch((e) => ({ thrown: e.message }));
+    this.state.linksErr = 'thrown' in got ? got.thrown : null;
+    this.state.links = 'thrown' in got ? null : got;
   }
 
   /**
@@ -3196,6 +3196,7 @@ class PrStoryPage extends Component {
   /** The "Linked PRs" box: partner, title, state, merge order, and its review marks. */
   linksEl() {
     const d = this.state.links;
+    if (this.state.linksErr) return html`<div class="prlinks warn fs">linked pull requests could not be read: ${this.state.linksErr}</div>`;
     if (!d) return html``;
     // A universe without a GitHub origin has no owner/repo#N to link by: say so, not nothing.
     if (isErr(d)) return html`<div class="prlinks dim fs">linked pull requests: ${d.error}</div>`;
@@ -3243,8 +3244,19 @@ class PrStoryPage extends Component {
     } finally { this.state.markBusy = false; }
   }
 
+  /**
+   * The team's findings for this pull request, from the canonical table.
+   *
+   * Loaded with the PAGE and not with the findings panel, because the panel's own
+   * button carries the count — and a count that waits for the panel to be opened is
+   * how a pull request with ten shared findings displayed `findings (0)`.
+   *
+   * Read-only here: corroborating, acknowledging and accepting as a bug live on the
+   * shared page, and a second copy of that surface is one more thing to keep in step.
+   */
   async loadShared() {
-    const team = await api('/api/shared', { u: this.props.params.universe, pr: this.props.params.pr }).catch(() => null);
+    const team = await api('/api/shared', { u: this.props.params.universe, pr: this.props.params.pr }).catch((e) => ({ error: e.message }));
+    this.state.sharedErr = isErr(team) ? team.error : null;
     this.state.shared = isErr(team) ? null : team;
   }
 
@@ -3720,7 +3732,7 @@ class PrStoryPage extends Component {
   /** Opening the list also loads the findings the story cannot show. */
   async toggleFindings() {
     this.state.showFindings = !this.state.showFindings;
-    if (!this.state.showFindings || this.state.offStory) return;
+    if (!this.state.showFindings || (this.state.offStory && !this.state.offStoryErr)) return;
     await this.loadOffStory();
   }
 
@@ -3733,7 +3745,8 @@ class PrStoryPage extends Component {
     // `null` on failure rather than a stub: a `{ findings: [] }` of our own is a
     // different shape from the real reply, and reading rows off that union is what
     // made every row here untyped.
-    const got = await api('/api/pr/findings', { u: this.props.params.universe, pr: this.props.params.pr }).catch(() => null);
+    const got = await api('/api/pr/findings', { u: this.props.params.universe, pr: this.props.params.pr }).catch((e) => ({ error: e.message }));
+    this.state.offStoryErr = isErr(got) ? got.error : null;
     this.state.offStory = isErr(got) ? null : got;
   }
 
@@ -3800,7 +3813,16 @@ class PrStoryPage extends Component {
     // with ten shared findings and no local ones rendered "No findings raised on this
     // pull request yet" over the top of them, which is the sentence this whole change
     // exists to stop being printed.
-    if (!all.length && !off.length && !team.length) return html`<div class="prfindings dim">No findings raised on this pull request yet.${when(stray, strayEl)}</div>`;
+    const failed = [
+      this.state.sharedErr && `the team's findings could not be read: ${this.state.sharedErr}`,
+      this.state.offStoryErr && `findings off this pull request's code could not be read: ${this.state.offStoryErr}`,
+    ].filter(Boolean);
+    const failedEl = () => html`${each(failed, (m) => html`<div class="warn">${m}</div>`, (m) => m)}`;
+    if (!all.length && !off.length && !team.length) {
+      return failed.length
+        ? html`<div class="prfindings">${failedEl()}${when(stray, strayEl)}</div>`
+        : html`<div class="prfindings dim">No findings raised on this pull request yet.${when(stray, strayEl)}</div>`;
+    }
     const live = all.filter(e => !e.f.resolved && !e.f.withdrawn && !e.f.postedRef);
     const elected = live.filter(e => !isAgentFinding(e.f) || e.f.escalated);
     // An orphan you resolve or withdraw leaves the orphan group by the same route an
@@ -3822,6 +3844,7 @@ class PrStoryPage extends Component {
     const groups = allGroups.filter(g => g[1].length);
     const picked = [...(this.state.pick || [])];
     return html`<div class="prfindings">
+      ${failedEl()}
       ${when(!!team.length, () => html`<div class="prfgroup">
         <div class="prfgh">the team's, on the sidecar <b>${team.length}</b>
           <a href="#/u/${u}/shared/${this.props.params.pr}/">open shared review ›</a></div>
@@ -4164,7 +4187,9 @@ class PrStoryPage extends Component {
           <a href="${st.pr.url}" target="_blank" rel="noreferrer">open on GitHub ↗</a></div>
         <div class="prmarks">
           ${each(this.state.marks || [], m => reviewMarkEl(m), m => m.by + (m.agent ? '/agent' : ''))}
-          ${when(!(this.state.marks || []).length, () => html`<span class="dim">no review marked yet</span>`)}
+          ${this.state.marksErr
+            ? html`<span class="warn">review marks could not be read: ${this.state.marksErr}</span>`
+            : when(!(this.state.marks || []).length, () => html`<span class="dim">no review marked yet</span>`)}
           ${when(!!(this.stores.nav.universes.find(x => x.id === u) || {}).sidecar, () => html`<button class="markrev" disabled="${this.state.markBusy}"
             title="record for the team that you reviewed this pull request at ${st.refs.head.slice(0, 7)}, findings or not. It reads stale once somebody pushes."
             on-click="${() => this.markReviewed()}">${this.state.markBusy ? 'marking…' : 'mark reviewed'}</button>`)}

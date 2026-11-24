@@ -92,3 +92,46 @@ test("a person marks a pull request reviewed and links another to it", { skip },
     await page.close();
   } finally { await browser?.close(); server?.stop(); t.dispose(); }
 });
+
+test("C6: a read that failed says so, it does not render as nothing", { skip }, async () => {
+  const t: Team = await team(["ana@acme.test"]);
+  let server: Server | undefined, browser: any;
+  try {
+    const ana = t.all[0] as Member;
+    branch(ana, "feature/x", { create: true });
+    edit(ana, { "src/x.ts": "export function x(n: number) {\n  return n + 1;\n}\n" });
+    commit(ana, "x");
+    pushBranch(ana, "feature/x");
+    branch(ana, "main");
+    openPr(ana, 41, { branch: "feature/x" });
+    server = await startServer(ana.repo);
+    const u = (await (await fetch(`${server.url}/api/universes`)).json()).primary;
+    browser = await launchPlaywright(pw);
+    const page = await browser.newPage();
+    const fail = (path: string, body?: unknown) => page.route((url: URL) => url.pathname === path,
+      (r: any) => body ? r.fulfill({ json: body }) : r.fulfill({ status: 500, body: "boom" }));
+    await fail("/api/pr/marks");
+    await fail("/api/pr/links");
+    await fail("/api/shared");
+    await fail("/api/pr/findings");
+    await page.goto(`${server.url}/#/u/${u}/pr/41/`);
+    await page.waitForSelector("main .prmarks", { timeout: 60_000 });
+    assert.match(await page.textContent("main .prmarks"), /review marks could not be read: HTTP 500/);
+    assert.match(await page.textContent("main .prlinks") ?? "", /linked pull requests could not be read: HTTP 500/);
+    await page.click("main button:text-matches('^findings \\\\(')");
+    // The off-story read starts when the panel opens, so wait for its answer, not the panel.
+    await page.waitForSelector("main .prfindings:has-text('off this pull request')");
+    const panel = await page.textContent("main .prfindings");
+    assert.match(panel, /the team's findings could not be read: HTTP 500/);
+    assert.match(panel, /findings off this pull request's code could not be read: HTTP 500/);
+    assert.doesNotMatch(panel, /No findings raised/);
+
+    // An answer that is an error is a failure too, not an empty list.
+    await page.unroute((url: URL) => url.pathname === "/api/pr/marks");
+    await fail("/api/pr/marks", { error: "not a pull request" });
+    await page.reload();
+    await page.waitForSelector("main .prmarks");
+    assert.match(await page.textContent("main .prmarks"), /review marks could not be read: not a pull request/);
+    await page.close();
+  } finally { await browser?.close(); server?.stop(); t.dispose(); }
+});
