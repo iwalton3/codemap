@@ -3165,13 +3165,17 @@ class PrStoryPage extends Component {
     this.state.links = got || null;
   }
 
-  /** Link, or relink with a new direction. `needs` is '', 'this' or 'that': which must merge first. */
+  /**
+   * Link, or relink with a new direction. `linkNeeds` is '' (keep the pair's direction, or none
+   * for a new link: no `needs` is sent), 'together' (clear it), or 'this'/'that' (which merges first).
+   */
   async linkPr() {
     const d = this.state.links, other = this.state.linkOther.trim();
     if (!d || isErr(d) || !other) return;
     this.state.linkBusy = true;
     try {
-      const needs = this.state.linkNeeds === 'this' ? d.pr : this.state.linkNeeds === 'that' ? other : '';
+      const pick = this.state.linkNeeds;
+      const needs = pick === 'this' ? d.pr : pick === 'that' ? other : pick === 'together' ? 'together' : undefined;
       const r = await postSeen('/api/shared/link_prs', { u: this.props.params.universe, a: d.pr, b: other, needs });
       if (r && !r.error) { this.state.linkOther = ''; this.state.linkNeeds = ''; }
       await this.loadLinks();
@@ -3218,7 +3222,8 @@ class PrStoryPage extends Component {
         <input class="prlink-other" placeholder="owner/repo#N, or a number in this repository" value="${this.state.linkOther}"
           on-input="${(e) => { this.state.linkOther = e.target.value; }}">
         <select class="prlink-needs" on-change="${(e) => { this.state.linkNeeds = e.target.value; }}">
-          <option value="" selected="${this.state.linkNeeds === ''}">merge together</option>
+          <option value="" selected="${this.state.linkNeeds === ''}">keep as is</option>
+          <option value="together" selected="${this.state.linkNeeds === 'together'}">merge together</option>
           <option value="that" selected="${this.state.linkNeeds === 'that'}">it must merge first</option>
           <option value="this" selected="${this.state.linkNeeds === 'this'}">this must merge first</option>
         </select>

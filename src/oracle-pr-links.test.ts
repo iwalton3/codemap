@@ -59,3 +59,17 @@ test("a link between two pull requests reaches a teammate from both sides, and s
     t.dispose();
   }
 });
+
+test("C10b: an unlink that lost the race to a teammate's answers an error, it does not throw", async () => {
+  const t: Team = await team([OWNER, MATE]);
+  try {
+    assert.equal((await linkPrs(who(t, OWNER).repo, REACT, API) as Record<string, unknown>).error, undefined);
+    await settle(t);
+    await prLinks(who(t, OWNER).repo, API, { lookup });   // izzie has folded the link
+    const ben = await unlinkPrs(who(t, MATE).repo, API, REACT) as Record<string, unknown>;
+    assert.equal(ben.error, undefined, String(ben.error));
+    // izzie has not pulled: her pre-check sees the link, the replay on ben's tip does not.
+    const izzie = await unlinkPrs(who(t, OWNER).repo, API, REACT) as Record<string, unknown>;
+    assert.match(String(izzie.error), /not linked/);
+  } finally { t.dispose(); }
+});

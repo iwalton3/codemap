@@ -11,7 +11,7 @@ import { spawnSync } from "node:child_process";
 import { readScope } from "./eventlog.js";
 import { testEvent } from "./test-events.js";
 import { appendUnfolded } from "./test-door.js";
-import { foldPrLinks, foldPrLinksReport, linkPrsEvent, PR_LINKS_SCOPE } from "./shared-pr-links.js";
+import { foldPrLinks, foldPrLinksReport, linkPrsEvent, unlinkPrsEvent, PR_LINKS_SCOPE } from "./shared-pr-links.js";
 import { prLinksProjection } from "./shared-projections.js";
 import { db } from "./db.js";
 import { init } from "./ops.js";
@@ -50,6 +50,8 @@ test("the door refuses an unlink of nothing at write time; a planted one is refu
   const side = mkdtempSync(join(tmpdir(), "codemap-links-"));
   try {
     await linkPrsEvent(side, ana, { a: API, b: WEB });
+    const refused = await unlinkPrsEvent(side, ana, { a: API, b: "acme/web#9" });
+    assert.match(String("error" in refused ? refused.error : "written"), /not linked/, "the registered door refuses it");
     await appendUnfolded(side, PR_LINKS_SCOPE, ana, "pr.unlinked", "s", { a: API, b: "acme/web#9" });
     const events = await readScope(side, PR_LINKS_SCOPE);
     assert.deepEqual(foldPrLinksReport(events).refused.map((x) => x.cls), ["state"]);
@@ -111,8 +113,12 @@ test("a link reads from both pull requests, with the partner's title, order and 
     assert.deepEqual(fromWeb.links.map((x: any) => [x.pr, x.order, x.marks]), [[API, "this-first", []]], "the other side sees it too");
 
     assert.equal((await shared.linkPrs(w.web.path, "3", "acme/api#7", { needs: "acme/web#3" }) as any).already, true, "B↔A is A↔B");
-    await shared.linkPrs(w.api.path, "7", "acme/web#3");
-    assert.equal((await shared.prLinks(w.api.path, "7", { universes: w.universes, lookup }) as any).links[0].order, "together");
+    const kept = await shared.linkPrs(w.api.path, "7", "acme/web#3") as any;
+    assert.deepEqual([kept.already, kept.needsFirst], [true, WEB], "omitted keeps the direction");
+    assert.equal((await shared.prLinks(w.api.path, "7", { universes: w.universes, lookup }) as any).links[0].order, "partner-first");
+    await shared.linkPrs(w.api.path, "7", "acme/web#3", { needs: "together" });
+    assert.equal((await shared.prLinks(w.api.path, "7", { universes: w.universes, lookup }) as any).links[0].order, "together",
+      "an explicit \"together\" clears it");
   } finally { w.cleanup(); }
 });
 
@@ -141,5 +147,45 @@ test("refusals: itself, a needs that is neither, an unlink of nothing, and no Gi
     assert.match(String((await shared.linkPrs(w.api.path, "7", WEB) as any).error), /no GitHub origin/);
     assert.equal((await shared.linkPrs(w.api.path, API, WEB) as any).error, undefined, "a full id needs no origin");
     assert.equal((await shared.unlinkPrs(w.api.path, WEB, API) as any).unlinked, true);
+  } finally { w.cleanup(); }
+});
+
+// --- review round 1 (2026-11-24-pr-review-requests-r1) -----------------------------------
+
+test("C8: a re-link without a direction keeps the one it has; \"together\" clears it", () => {
+  assert.deepEqual(rows([ev("pr.linked", { a: API, b: WEB, needs: "b" }), ev("pr.linked", { a: API, b: WEB })]), [`${API} ${WEB} b`]);
+  assert.deepEqual(rows([ev("pr.linked", { a: API, b: WEB }), ev("pr.linked", { a: API, b: WEB, needs: "b" }), ev("pr.linked", { a: API, b: WEB })]),
+    [`${API} ${WEB} b`]);
+  assert.deepEqual(rows([ev("pr.linked", { a: API, b: WEB, needs: "a" }), ev("pr.linked", { a: API, b: WEB, needs: "together" })]), [`${API} ${WEB}`]);
+  assert.deepEqual(rows([ev("pr.linked", { a: API, b: WEB, needs: "a" }), ev("pr.unlinked", { a: API, b: WEB }), ev("pr.linked", { a: API, b: WEB })]),
+    [`${API} ${WEB}`], "an unlink ends the direction with the link");
+  assert.deepEqual(rows([ev("pr.linked", { a: API, b: WEB, needs: "together" })]), [`${API} ${WEB}`]);
+  const last = foldPrLinks([ev("pr.linked", { a: API, b: WEB, needs: "b" }), ev("pr.linked", { a: API, b: WEB })])[0]!;
+  assert.equal(last.id, `e${String(n).padStart(4, "0")}`, "the latest act's id and by stand");
+});
+
+/** Make the next write of `table` fail, as a full disk or a schema mismatch would. */
+function failWrites(root: string, table: string, op: "INSERT" | "DELETE") {
+  db(root).exec(`CREATE TRIGGER fail_${table} BEFORE ${op} ON ${table} BEGIN SELECT RAISE(ABORT, 'disk full'); END`);
+  return () => db(root).exec(`DROP TRIGGER IF EXISTS fail_${table}`);
+}
+
+test("C10a: a link or unlink that could not be materialized is recorded, with a warning", async () => {
+  const w = await workspace();
+  try {
+    await shared.linkPrs(w.api.path, "7", "acme/web#4");
+    let undo = failWrites(w.api.path, "pr_links", "INSERT");
+    try {
+      const l = await shared.linkPrs(w.api.path, "7", WEB) as any;
+      assert.deepEqual([l.ok, l.materialized], [true, false]);
+      assert.match(l.warning, /disk full/);
+    } finally { undo(); }
+    await shared.linkPrs(w.api.path, "7", "acme/web#5");   // folds the scope, so the unlink's pre-check sees WEB
+    undo = failWrites(w.api.path, "pr_links", "DELETE");
+    try {
+      const u = await shared.unlinkPrs(w.api.path, "7", WEB) as any;
+      assert.deepEqual([u.ok, u.materialized], [true, false]);
+      assert.match(u.warning, /disk full/);
+    } finally { undo(); }
   } finally { w.cleanup(); }
 });

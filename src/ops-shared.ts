@@ -2015,17 +2015,20 @@ async function readPrLinksCached(root: string, cfg: SidecarConfig): Promise<PrLi
 
 /**
  * Link two pull requests that ship together, optionally saying which must merge first
- * (`needs`, one of the two). One workspace record, read from either side. Display only.
- * Re-linking the same pair with the same direction writes nothing.
+ * (`needs`: one of the two, or `"together"` to clear a direction). One workspace record, read
+ * from either side. Display only. With `needs` omitted an existing link keeps its direction
+ * (the fold's rule, `shared-pr-links.ts`), so re-linking writes nothing; so does re-linking
+ * with the direction it already has.
  */
 export async function linkPrs(root: string, x: string, y: string, opts: { needs?: string } & Via = {}) {
   const a = resolvePrId(root, x), b = resolvePrId(root, y);
   if (typeof a !== "string") return a;
   if (typeof b !== "string") return b;
   if (a === b) return { error: `${a} cannot be linked to itself` };
+  const asked = opts.needs?.trim();
   let needsFirst: string | undefined;
-  if (opts.needs?.trim()) {
-    const n = resolvePrId(root, opts.needs);
+  if (asked && asked !== "together") {
+    const n = resolvePrId(root, asked);
     if (typeof n !== "string") return n;
     if (n !== a && n !== b) return { error: `\`needs\` names the one of the two that must merge first — ${n} is neither ${a} nor ${b}` };
     needsFirst = n;
@@ -2035,11 +2038,12 @@ export async function linkPrs(root: string, x: string, y: string, opts: { needs?
   if ("error" in binding) return binding;
   await ensureSidecar(binding.cfg.path, binding.actor);
   const now = (await readPrLinksCached(root, binding.cfg)).find((l) => l.a === pair.a && l.b === pair.b);
-  const result = { ok: true, a: pair.a, b: pair.b, needsFirst: needsFirst ?? null };
-  if (now && now.needs === pair.needs) return { ...result, already: true };
-  await linkPrsEvent(binding.cfg.path, binding.actor, pair);
-  await ensureMaterialized(root, binding.cfg.path, PR_LINKS_SCOPE, sidecarIdentity(binding.cfg), foldPrLinks, prLinksProjection);
-  return result;
+  if (now && (!asked || now.needs === pair.needs)) {
+    return { ok: true, a: pair.a, b: pair.b, needsFirst: now.needs ? now[now.needs] : null, already: true };
+  }
+  await linkPrsEvent(binding.cfg.path, binding.actor, { ...pair, ...(asked === "together" ? { needs: "together" as const } : {}) });
+  const mz = await materializeAfter(root, binding.cfg, PR_LINKS_SCOPE, foldPrLinks, prLinksProjection);
+  return { ...mz, ok: true, a: pair.a, b: pair.b, needsFirst: needsFirst ?? null };
 }
 
 /** Undo a link. An agent may too: a display-only link carries no authority (plan §3, L8). */
@@ -2051,9 +2055,10 @@ export async function unlinkPrs(root: string, x: string, y: string, opts: Via = 
   const binding = bind(root, opts);
   if ("error" in binding) return binding;
   if (!(await readPrLinksCached(root, binding.cfg)).some((l) => l.a === pair.a && l.b === pair.b)) return { error: `${pair.a} and ${pair.b} are not linked` };
-  await unlinkPrsEvent(binding.cfg.path, binding.actor, pair);
-  await ensureMaterialized(root, binding.cfg.path, PR_LINKS_SCOPE, sidecarIdentity(binding.cfg), foldPrLinks, prLinksProjection);
-  return { ok: true, a: pair.a, b: pair.b, unlinked: true };
+  const ev = await unlinkPrsEvent(binding.cfg.path, binding.actor, pair);
+  if ("error" in ev) return ev;
+  const mz = await materializeAfter(root, binding.cfg, PR_LINKS_SCOPE, foldPrLinks, prLinksProjection);
+  return { ...mz, ok: true, a: pair.a, b: pair.b, unlinked: true };
 }
 
 /** A number cannot reach `prReviewMarks`' error arm; this says so once rather than casting. */

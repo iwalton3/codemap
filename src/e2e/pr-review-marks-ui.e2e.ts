@@ -70,6 +70,24 @@ test("a person marks a pull request reviewed and links another to it", { skip },
     await page.click("main .prlink-unlink");
     await page.waitForFunction(() => !document.querySelector("main .prlink"));
     assert.deepEqual(posts.at(-1).act, "unlink_prs");
+
+    // C8 (owner: "Keep unless changed"): untouched, the form sends no `needs`, so a re-link keeps
+    // the pair's direction; "merge together" is an explicit clear.
+    const posted = async (count: number) => {
+      for (let i = 0; i < 300 && posts.length < count; i++) await new Promise((r) => setTimeout(r, 50));
+      assert.equal(posts.length, count, "the form posted");
+      return posts.at(-1);
+    };
+    await page.fill("main .prlink-other", other);
+    await page.click("main .prlink-add");
+    assert.equal("needs" in await posted(3), false, "the dropdown untouched posts no `needs`");
+    // The form clears itself after a link; fill it again only once it has.
+    await page.waitForFunction(() => !!document.querySelector("main .prlink")
+      && (document.querySelector("main .prlink-other") as HTMLInputElement).value === "");
+    await page.fill("main .prlink-other", other);
+    await page.selectOption("main .prlink-needs", "together");
+    await page.click("main .prlink-add");
+    assert.equal((await posted(4)).needs, "together");
     assert.deepEqual(errors, []);
     await page.close();
   } finally { await browser?.close(); server?.stop(); t.dispose(); }

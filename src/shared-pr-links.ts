@@ -10,11 +10,17 @@
  * A pull request is `owner/repo#N` with owner and repo lowercased (GitHub's names are
  * case-insensitive), so a link reads the same from every clone. The pair is normalized `a < b`:
  * A↔B and B↔A are one link. `needs` is the side that must merge FIRST; absent means "together".
- * The latest act per pair wins; an unlink of a pair with no link is refused.
+ *
+ * A re-link with no `needs` KEEPS the pair's direction, in the fold and not only in the op
+ * (owner, review round 2026-11-24-pr-review-requests-r1 C8: "an agent re-asserting a link can't
+ * silently erase a merge order"): a raced or staged re-link replays through the door alone, so
+ * an op-side check would never see the teammate's direction. Clearing it takes an explicit
+ * `needs: "together"`. Otherwise the latest act's direction, `by` and `at` stand; an unlink ends
+ * the link and its direction; an unlink of a pair with no link is refused.
  */
 import { readScope, registerDoor, registerKinds, type LogEvent } from "./eventlog.js";
 import { collector, foldJudged, registerReport, type Refusal } from "./validation.js";
-import { emitEvent } from "./write.js";
+import { emitEvent, emitEventChecked } from "./write.js";
 import type { Actor } from "./schema.js";
 
 export const PR_LINKS_SCOPE = "links/prs";
@@ -35,13 +41,18 @@ export const isPrId = (s: unknown): s is string => typeof s === "string" && PR_I
 export const prId = (owner: string, repo: string, n: number): string => `${owner.toLowerCase()}/${repo.toLowerCase()}#${n}`;
 
 /** A link's pair and direction, or why it is malformed. Shape only. */
-function pairOf(e: LogEvent): { a: string; b: string; needs?: "a" | "b" } | { error: string } {
+function pairOf(e: LogEvent): { a: string; b: string; needs?: LinkNeeds } | { error: string } {
   const a = e.data?.a, b = e.data?.b, needs = e.data?.needs;
   if (!isPrId(a) || !isPrId(b)) return { error: "a pull request link names two pull requests as owner/repo#N" };
   if (!(a < b)) return { error: "a pull request link's pair is written in order, a before b, and is two different pull requests" };
-  if (needs !== undefined && needs !== "a" && needs !== "b") return { error: "a pull request link's `needs` is \"a\" or \"b\"" };
+  if (needs !== undefined && needs !== "a" && needs !== "b" && needs !== "together") {
+    return { error: "a pull request link's `needs` is \"a\", \"b\" or \"together\"" };
+  }
   return { a, b, ...(needs ? { needs } : {}) };
 }
+
+/** On the event: a side, `"together"` to clear a direction, or absent to keep the pair's. */
+export type LinkNeeds = "a" | "b" | "together";
 
 export function foldPrLinksReport(events: LogEvent[]): { value: PrLink[]; refused: Refusal[] } {
   const { refused, refuse } = collector();
@@ -52,9 +63,9 @@ export function foldPrLinksReport(events: LogEvent[]): { value: PrLink[]; refuse
     if ("error" in p) { refuse(e, "shape", p.error); continue; }
     const key = `${p.a}\0${p.b}`;
     if (e.kind === "pr.linked") {
-      // Re-linking replaces: a changed direction is a fresh link, in log order.
+      const needs = p.needs === "together" ? undefined : p.needs ?? links.get(key)?.needs;
       links.delete(key);
-      links.set(key, { ...p, by: e.actor, at: e.at, id: e.id });
+      links.set(key, { a: p.a, b: p.b, ...(needs ? { needs } : {}), by: e.actor, at: e.at, id: e.id });
     } else {
       if (!links.has(key)) { refuse(e, "state", `${p.a} and ${p.b} are not linked`); continue; }
       links.delete(key);
@@ -78,11 +89,16 @@ export function normalizePair(x: string, y: string, needsFirst?: string): { a: s
   return { a, b, ...(needsFirst ? { needs: needsFirst === a ? "a" as const : "b" as const } : {}) };
 }
 
-export const linkPrsEvent = (logRoot: string, actor: Actor, p: { a: string; b: string; needs?: "a" | "b" }) =>
+export const linkPrsEvent = (logRoot: string, actor: Actor, p: { a: string; b: string; needs?: LinkNeeds }) =>
   emitEvent(logRoot, PR_LINKS_SCOPE, actor, "pr.linked", `${p.a} ${p.b}`, { a: p.a, b: p.b, ...(p.needs ? { needs: p.needs } : {}) });
 
-export const unlinkPrsEvent = (logRoot: string, actor: Actor, p: { a: string; b: string }) =>
-  emitEvent(logRoot, PR_LINKS_SCOPE, actor, "pr.unlinked", `${p.a} ${p.b}`, { a: p.a, b: p.b });
+/**
+ * An unlink, or the door's refusal: a teammate's unlink can win the race between the op's
+ * check and the replay. The admission refuses nothing itself — the registered door does —
+ * so the test of that door cannot pass without it.
+ */
+export const unlinkPrsEvent = (logRoot: string, actor: Actor, p: { a: string; b: string }): Promise<LogEvent | { error: string }> =>
+  emitEventChecked(logRoot, PR_LINKS_SCOPE, actor, async () => ({ kind: "pr.unlinked", subject: `${p.a} ${p.b}`, data: { a: p.a, b: p.b } }));
 
 export async function readPrLinks(logRoot: string): Promise<PrLink[]> {
   return foldPrLinks(await readScope(logRoot, PR_LINKS_SCOPE));
