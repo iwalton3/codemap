@@ -4283,7 +4283,7 @@ class PrInboxPage extends Component {
     if (!d || isErr(d)) return html`<main><div class="loading">loading pull requests…</div></main>`;
     const groups = orderPrs(d.prs, this.state.order, this.state.byAuthor);
     return pageShell(d, null, html`
-      <div class="crumbs"><b>${u}</b> <span class="sep">·</span> pull requests <span class="dim">· ${d.prs.length} open${d.truncated ? ' · showing the ' + d.prs.length + ' newest' : ''}</span>
+      <div class="crumbs"><b>${u}</b> <span class="sep">·</span> pull requests <span class="dim">· ${d.truncated ? `more than ${d.prs.length} open · showing the ${d.prs.length} newest` : `${d.prs.length} open`}</span>
         <span class="sep">·</span> <a class="todash" href="${href(dashUrl(u))}" title="the universe dashboard: coverage, docs, what needs attention">dashboard</a></div>
       <div class="prorder">
         <select class="prorder-sel" on-change="${(e) => this.choose({ order: e.target.value })}">

@@ -81,6 +81,19 @@ describe("PR inbox: landing page and ordering", { skip: pw ? false : "playwright
     } finally { await page.close(); }
   });
 
+  test("a capped list never states the cap as the open count", async () => {
+    const page = await browser.newPage();
+    try {
+      await page.route("**/api/prs*", (r: any) => r.fulfill({ json: { ...PRS, truncated: true } }));
+      await page.goto(`${ghServer.url}/#/u/${gh.universe}/prs/`);
+      await page.waitForSelector("main .prrow");
+      const crumb = await page.textContent("main .crumbs");
+      assert.doesNotMatch(crumb, /·\s*3 open/, "3 is the cap here, not how many are open");
+      assert.match(crumb, /more than 3 open/);
+      assert.match(crumb, /showing the 3 newest/);
+    } finally { await page.close(); }
+  });
+
   test("an inbox whose gh call fails links to the dashboard", async () => {
     const page = await browser.newPage();
     try {
