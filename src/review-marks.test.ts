@@ -376,3 +376,17 @@ test("C12: a failed head lookup is asked once across reads", async () => {
     assert.equal(calls, 1);
   } finally { r.cleanup(); }
 });
+
+test("C11: an agent reads back the mark it wrote, by any spelling of the branch", async () => {
+  const r = await repo();
+  try {
+    const { rpc } = await import("./test-mcp.js");
+    const [wrote, read] = await rpc(r.root, [
+      { name: "mark_pr_reviewed", arguments: { branch: "feature", headSha: r.first } },
+      { name: "pr_review_marks", arguments: { branch: "origin/feature" } },
+    ], { env: { CODEMAP_AGENT_MODEL: "claude-test", CODEMAP_GH: join(r.root, "no-such-gh") } });
+    assert.doesNotMatch(wrote!, /"error"/, wrote!);
+    const marks = JSON.parse(read!).marks;
+    assert.deepEqual(marks.map((m: any) => [m.target, m.headSha, m.agent]), [["branch:feature", r.first, true]], read!);
+  } finally { r.cleanup(); }
+});

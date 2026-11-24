@@ -75,9 +75,10 @@ const MCP_REQUIRED = [
   // is why an agent must be able to reach both the queue and the repair.
   "findingBacklog", "rewitnessOn",
   // The default path for relaying the person's answers (owner, R13), and what they left open.
-  // An agent marks at the end of every review, findings or not, and links pull requests.
-  "markReviewRan", "linkPrs", "unlinkPrs",
   "logQuestion", "relayAnswer", "readerBrief", "submitVerdict", "recordReading", "confirmReading", "decisionRounds", "decisionRound", "postRound",
+  // An agent marks at the end of every review, findings or not, and links pull requests —
+  // and reads both back.
+  "markReviewRan", "linkPrs", "unlinkPrs", "prReviewMarks", "prLinks",
 ];
 /** And these must NOT be agent-reachable, for the reason in the note above. */
 const MCP_FORBIDDEN = [

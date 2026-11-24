@@ -203,3 +203,18 @@ test("C12: a failed partner lookup is asked once across reads, not once per read
     assert.equal(calls, 1);
   } finally { w.cleanup(); }
 });
+
+test("C11: an agent reads a link over MCP with the partner's universe and marks", async () => {
+  const w = await workspace();
+  try {
+    await shared.linkPrs(w.api.path, "7", WEB, { needs: WEB });
+    await shared.markReviewRan(w.web.path, 3, { headSha: w.web.head });
+    const manifest = join(w.api.path, "..", "codemap.workspace.json");
+    writeFileSync(manifest, JSON.stringify({ universes: [{ id: "api", path: w.api.path, primary: true }, { id: "web", path: w.web.path }] }));
+    const { rpc } = await import("./test-mcp.js");
+    const [read] = await rpc(manifest, [{ name: "pr_links", arguments: { pr: "7" } }],
+      { env: { CODEMAP_GH: join(w.api.path, "no-such-gh") } });
+    const link = JSON.parse(read!).links?.[0];
+    assert.deepEqual([link?.pr, link?.order, link?.universe, link?.marks?.length], [WEB, "partner-first", "web", 1], read!);
+  } finally { w.cleanup(); }
+});

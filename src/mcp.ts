@@ -1796,6 +1796,28 @@ const tools: Tool[] = [
     },
   },
   {
+    name: "pr_review_marks",
+    description: "Read who has marked a pull request (or a branch) reviewed, and at which commit: each reviewer's latest mark, person or agent, with the open-finding count it recorded. On a pull request, marks on the branches it was opened from count too. `stale` is true when the pull request has moved past the reviewed commit, and null when its head cannot be looked up now (no `gh`, or a branch) — never read null as current.",
+    inputSchema: obj({
+      pr: { type: "string", description: "Pull request number." },
+      branch: { type: "string", description: "Instead of `pr`: a branch (`feature/x`, or `origin/feature/x`)." },
+    }),
+    handler: async (a, c) => {
+      if (!!a.pr === !!a.branch) return { error: "pass exactly one of `pr` or `branch`" };
+      // No `head` argument on purpose: every head compared here comes from git or gh, so it is
+      // a lowercase full sha, and a caller-supplied one could read a stale mark as current.
+      return shared.prReviewMarks(c.universe.path, a.pr ? String(a.pr) : `branch:${a.branch}`);
+    },
+  },
+  {
+    name: "pr_links",
+    description: "Read the pull requests linked to one (`link_prs`): each partner with its title and state when `gh` can look it up, which must merge first (`order`: together, partner-first or this-first), and its review marks when its repository is a universe in this workspace.",
+    inputSchema: obj({
+      pr: { type: "string", description: "Pull request: a number in this universe's repository, owner/repo#N, or its GitHub URL." },
+    }, ["pr"]),
+    handler: (a, c) => shared.prLinks(c.universe.path, String(a.pr), { universes: c.ws.universes.map((u) => ({ id: u.id, path: u.path })) }),
+  },
+  {
     name: "link_prs",
     description: "Link two pull requests so each one's page shows the other, with its title, state and review marks. Two uses: a FE + BE pair that ships together (e.g. a React PR and the API PR it needs) — link them with no direction; and \"needs X before merge\", for a PR that must wait for another, on a different ticket too — pass `needs` naming the one that must merge first. Display only: nothing is blocked. One record for the whole workspace, so link once from either side. A pull request is a number (in this universe's repository), owner/repo#N, or its GitHub URL. Re-linking with a different `needs` replaces the direction; re-linking with `needs` omitted keeps it, so re-asserting a link never erases a merge order — pass `needs: \"together\"` to clear one.",
     inputSchema: obj({
