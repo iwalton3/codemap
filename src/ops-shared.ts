@@ -1968,8 +1968,9 @@ function reviewMarksByTarget(all: ReviewMark[]): Map<string, ReviewMark[]> {
 
 /**
  * The PR page's read: each reviewer's mark on `pr`, stale against the head now. `head` is the
- * caller's when it has one (the page's own pull request); otherwise a live lookup (`lookup`,
- * `gh` outside tests), else unknown. A branch has no live head, so its marks read unknown.
+ * caller's when it has one (the page's own pull request); otherwise a lookup (`lookup`, `gh`
+ * outside tests; up to a minute old), else unknown. A branch has no head to ask for, so its
+ * marks read unknown.
  */
 export async function prReviewMarks(
   root: string, pr: number | string, opts: { head?: string | null; lookup?: PrLookup } = {},
@@ -1983,9 +1984,10 @@ export async function prReviewMarks(
 }
 
 /**
- * A pull request's head now, without snapshotting anything: a LIVE answer or null. Never the
- * head this process last saw or the fetched `origin/pr/N` — either can be behind a push, and
- * a mark compared with an old head reads "current" when it is not.
+ * A pull request's head per GitHub, or null. It comes through `fetchPrMeta`'s cache, so it can
+ * be up to `META_TTL_MS` (60 s) behind a push, and a mark reads "current" for that long: accepted
+ * (owner, 2026-11-24-pr-review-requests-r2). Never the fetched `origin/pr/N`, which can be behind
+ * by any amount.
  */
 function currentPrHead(root: string, pr: string, lookup?: PrLookup): string | null {
   const slug = originSlug(root);
@@ -2030,6 +2032,12 @@ async function readPrLinksCached(root: string, cfg: SidecarConfig): Promise<{ li
  * from either side. Display only. With `needs` omitted an existing link keeps its direction
  * (the fold's rule, `shared-pr-links.ts`), so re-linking writes nothing; so does re-linking
  * with the direction it already has.
+ *
+ * `already` here, and `unlinkPrs`' "not linked", are decided from this clone's copy before the
+ * write reaches the remote. After a teammate's unlink this clone has not pulled, a re-link
+ * answers `already` and writes nothing, saying nothing more; an unlink of a link not yet pulled
+ * is refused, and its author is told. Accepted, because links are display only (owner,
+ * 2026-11-24-pr-review-requests-r2).
  */
 export async function linkPrs(root: string, x: string, y: string, opts: { needs?: string } & Via = {}) {
   const a = resolvePrId(root, x), b = resolvePrId(root, y);

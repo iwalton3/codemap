@@ -1801,7 +1801,7 @@ const tools: Tool[] = [
   },
   {
     name: "pr_review_marks",
-    description: "Read who has marked a pull request (or a branch) reviewed, and at which commit: each reviewer's latest mark, person or agent, with the open-finding count it recorded. On a pull request, marks on the branches it was opened from count too. `stale` is true when the pull request has moved past the reviewed commit, and null when its head cannot be looked up now (no `gh`, or a branch) — never read null as current.",
+    description: "Read who has marked a pull request (or a branch) reviewed, and at which commit: each reviewer's latest mark, person or agent, with the open-finding count it recorded. On a pull request, marks on the branches it was opened from count too. `stale` is true when the pull request has moved past the reviewed commit, judged against GitHub's answer, which can be up to a minute old, so a push in the last minute may not show yet; it is null when its head cannot be looked up now (no `gh`, or a branch) — never read null as current.",
     inputSchema: obj({
       pr: { type: "string", description: "Pull request number." },
       branch: { type: "string", description: "Instead of `pr`: a branch (`feature/x`, or `origin/feature/x`)." },
