@@ -166,6 +166,10 @@ const refuseAt = (a: { at?: string }) => a.at
   ? { error: "this view is generated from the working tree's analyzer output and cannot answer at a commit yet; `at` is supported by context, search, get_node, get_anchor and check_stale" }
   : null;
 
+// A string arg the op will `.trim()`, as JSON may send a number. Absent stays absent:
+// `String(undefined)` is "undefined", which an op would read as a value.
+const str = (v: unknown): string | undefined => v == null ? undefined : String(v);
+
 // Build an object schema; `perUniverse` appends the optional universe selector.
 const obj = (
   properties: Record<string, unknown>,
@@ -1792,7 +1796,7 @@ const tools: Tool[] = [
     mutates: true,
     handler: async (a, c) => {
       if (!!a.pr === !!a.branch) return { error: "pass exactly one of `pr` or `branch`" };
-      return shared.markReviewRan(c.universe.path, a.pr ? String(a.pr) : `branch:${a.branch}`, { headSha: a.headSha, model: a.model });
+      return shared.markReviewRan(c.universe.path, a.pr ? String(a.pr) : `branch:${a.branch}`, { headSha: str(a.headSha), model: a.model });
     },
   },
   {
@@ -1827,7 +1831,7 @@ const tools: Tool[] = [
       model: { type: "string", description: "Your model id, if you know it. Never guess." },
     }, ["a", "b"]),
     mutates: true,
-    handler: (a, c) => shared.linkPrs(c.universe.path, a.a, a.b, { needs: a.needs, model: a.model }),
+    handler: (a, c) => shared.linkPrs(c.universe.path, a.a, a.b, { needs: str(a.needs), model: a.model }),
   },
   {
     name: "unlink_prs",
@@ -1952,7 +1956,7 @@ const tools: Tool[] = [
       rationale: { type: "string", description: "What you checked — the commit that renamed it, or where the code went." },
     }, ["id", "kind", "rationale"]),
     mutates: true,
-    handler: (a, c) => ops.relocateOn(c.universe.path, String(a.id ?? ""), a.kind, String(a.rationale ?? ""), { to: a.to }),
+    handler: (a, c) => ops.relocateOn(c.universe.path, String(a.id ?? ""), a.kind, String(a.rationale ?? ""), { to: str(a.to) }),
   },
   {
     name: "shared_docs",

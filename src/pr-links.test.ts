@@ -231,3 +231,15 @@ test("C7b: a blocked links scope shows on the hub and the dashboard", async () =
     assert.equal(((await dashboard(w.api.path)) as any).review.sidecar.blocked, 1);
   } finally { w.cleanup(); }
 });
+
+// --- review round 2 (2026-11-24-pr-review-requests-r2) -----------------------------------
+
+test("I7: a numeric `needs` over MCP is the pull request it names, not a TypeError", async () => {
+  const w = await workspace();
+  try {
+    const { rpc } = await import("./test-mcp.js");
+    const [out] = await rpc(w.api.path, [{ name: "link_prs", arguments: { a: "1", b: "acme/web#2", needs: 1 } }],
+      { env: { CODEMAP_AGENT_MODEL: "claude-test", CODEMAP_GH: join(w.api.path, "no-such-gh") } });
+    assert.equal(JSON.parse(out!).needsFirst, "acme/api#1", out!);
+  } finally { w.cleanup(); }
+});

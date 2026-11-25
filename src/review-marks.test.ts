@@ -402,3 +402,22 @@ test("C2: the hub counts a branch's mark on the pull request it was linked to", 
     assert.equal(row("branch:feature")?.marks, 1, "the branch row keeps its own");
   } finally { r.cleanup(); }
 });
+
+// --- review round 2 (2026-11-24-pr-review-requests-r2) -----------------------------------
+
+test("I7: a numeric headSha or relocation target over MCP reads as its string form", async () => {
+  const r = await repo();
+  try {
+    const { readAnchorStore } = await import("./store.js");
+    const here = (await readAnchorStore(r.root)).anchors[0]!.id;
+    const filed = await shared.shareFinding(r.root, 264, { targetKind: "anchor", targetId: here, text: "evidence", comment: "the ask" }) as any;
+    assert.equal(filed.error, undefined, filed.error);
+    const { rpc } = await import("./test-mcp.js");
+    const [mark, moved] = await rpc(r.root, [
+      { name: "mark_pr_reviewed", arguments: { pr: "7", headSha: 123 } },
+      { name: "relocate_finding", arguments: { id: filed.id, kind: "moved", to: 5, rationale: "checked" } },
+    ], { env: { CODEMAP_AGENT_MODEL: "claude-test", CODEMAP_GH: join(r.root, "no-such-gh") } });
+    assert.match(JSON.parse(mark!).error ?? "", /"123" is not a commit/, mark!);
+    assert.match(moved!, /queued for a person/, moved!);
+  } finally { r.cleanup(); }
+});
