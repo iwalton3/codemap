@@ -96,3 +96,83 @@ test("a carried branch mark and a directed link read the same on the PR page, th
     assert.deepEqual(linksSeen(JSON.parse(mcpLinks!).links ?? []), expectLinks, `MCP: ${mcpLinks}`);
   } finally { await server?.stop(); w.cleanup(); }
 });
+
+// --- review round 2 (2026-11-24-pr-review-requests-r2), I5 ------------------------------
+//
+// Which `gh` waits get the web server's 8 s, and which keep the full 120 s. Each stub answers
+// `--version` (so `gh` is available) and otherwise sleeps; `exec` makes the timeout kill the
+// sleep itself. PR numbers are unique to these tests: a failed lookup is cached suite-wide.
+
+import { chmodSync } from "node:fs";
+import { fetchPrMeta, prTriage, useServeGhTimeout, clearServeGhTimeout } from "./pr.js";
+import { prsFor } from "./ops/pr.js";
+
+const NO_SCRIPT_GH = process.platform === "win32" && "a fake `gh` cannot be a script on Windows";
+
+/** A `gh` that sleeps `seconds`, with `CODEMAP_GH` pointing at it for the duration of `body`. */
+async function withSleepingGh<T>(seconds: number, body: (bin: string) => Promise<T>): Promise<T> {
+  const dir = mkdtempSync(join(tmpdir(), "codemap-slow-gh-"));
+  const bin = join(dir, "gh");
+  writeFileSync(bin, `#!/bin/sh\n[ "$1" = --version ] && exit 0\nexec sleep ${seconds}\n`); chmodSync(bin, 0o755);
+  const was = process.env.CODEMAP_GH;
+  process.env.CODEMAP_GH = bin;
+  try { return await body(bin); }
+  finally { if (was === undefined) delete process.env.CODEMAP_GH; else process.env.CODEMAP_GH = was; discard(dir); }
+}
+
+async function timed<T>(f: () => Promise<T> | T): Promise<{ ms: number; value: T }> {
+  const t0 = Date.now(); const value = await f(); return { ms: Date.now() - t0, value };
+}
+
+test("I5: in the web server, the inbox and a partner lookup give up on a hung gh after 8 s, and say so", { skip: NO_SCRIPT_GH }, async () => {
+  const w = await workspace();
+  useServeGhTimeout();
+  try {
+    await shared.linkPrs(w.api.path, "9101", "acme/web#9102");
+    await withSleepingGh(15, async () => {
+      const inbox = await timed(() => prsFor(w.api.path));
+      assert.match(String((inbox.value as any).error), /timed out/, JSON.stringify(inbox.value));
+      assert.ok(inbox.ms < 12_000, `the inbox waited ${inbox.ms} ms`);
+      const links = await timed(() => shared.prLinks(w.api.path, "9101"));
+      const partner = (links.value as any).links?.[0];
+      assert.equal(partner?.unresolved, true, JSON.stringify(links.value));
+      assert.match(String(partner?.lookupError), /timed out/);
+      assert.ok(links.ms < 12_000, `the partner lookup waited ${links.ms} ms`);
+    });
+  } finally { clearServeGhTimeout(); w.cleanup(); }
+});
+
+test("I5: the served PR page's own lookup gives up after 8 s", { skip: NO_SCRIPT_GH }, async () => {
+  const w = await workspace();
+  let server: Awaited<ReturnType<typeof serve>> | undefined;
+  try {
+    await withSleepingGh(15, async (bin) => {
+      server = await serve(w.manifest, { CODEMAP_GH: bin });
+      const story = await timed(() => server!.get(`/api/pr/story?u=api&pr=9103&fetch=0`));
+      assert.match(String(story.value.error), /timed out/, JSON.stringify(story.value));
+      assert.ok(story.ms < 12_000, `the PR page waited ${story.ms} ms`);
+    });
+  } finally { await server?.stop(); w.cleanup(); }
+});
+
+test("I5: a fresh read in the server, and every read outside it, wait the full time", { skip: NO_SCRIPT_GH }, async () => {
+  const w = await workspace();
+  try {
+    await shared.linkPrs(w.api.path, "9104", "acme/web#9105");
+    await withSleepingGh(9, async () => {
+      useServeGhTimeout();
+      try {
+        const fresh = await timed(() => fetchPrMeta({ owner: "acme", repo: "api", number: 9106 }, { fresh: true }));
+        assert.doesNotMatch(JSON.stringify(fresh.value), /timed out/, "the publish path's head check is never shortened");
+        assert.ok(fresh.ms >= 9_000, `the fresh read gave up after ${fresh.ms} ms`);
+      } finally { clearServeGhTimeout(); }
+      // The setting is off: the CLI and MCP.
+      const triage = await timed(() => prTriage(w.api.path, "9107", { fetch: false }));
+      assert.doesNotMatch(JSON.stringify(triage.value), /timed out/);
+      assert.ok(triage.ms >= 9_000, `prTriage gave up after ${triage.ms} ms`);
+      const links = await timed(() => shared.prLinks(w.api.path, "9104"));
+      assert.doesNotMatch(JSON.stringify(links.value), /timed out/);
+      assert.ok(links.ms >= 9_000, `pr_links gave up after ${links.ms} ms`);
+    });
+  } finally { w.cleanup(); }
+});

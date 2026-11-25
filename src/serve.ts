@@ -29,6 +29,7 @@ import { comparisonDetail, comparisonResolutionBrief, resolveComparison } from "
 import { asLockout, foldDefectGate, lockoutGate } from "./lockout-gate.js";
 import type { LockedOut } from "./lockout.js";
 import { projectRulesOnOpen } from "./rules-projection.js";
+import { useServeGhTimeout } from "./pr.js";
 
 /** The routes a locked store still answers: sync and pull fetch, re-check, and clear a lock. */
 const RUNS_WHILE_LOCKED = new Set(["/api/shared/sync", "/api/shared/pull", "/api/shared/staged", "/api/shared/discard", "/api/shared/drop"]);
@@ -58,6 +59,8 @@ if (!target) {
   process.exit(1);
 }
 const port = Number(process.argv[3] ?? process.env.PORT ?? 4310);
+// A page load waits 8 s on `gh`, not the CLI's 120 s; see `useServeGhTimeout`.
+useServeGhTimeout();
 let ws: Workspace;
 try {
   ws = await loadWorkspace(target);

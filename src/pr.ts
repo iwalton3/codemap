@@ -45,9 +45,25 @@ export function parsePrRef(input: string, fallback?: { owner: string; repo: stri
 const sameRepo = (a: { owner: string; repo: string }, b: { owner: string; repo: string }): boolean =>
   a.owner.toLowerCase() === b.owner.toLowerCase() && a.repo.toLowerCase() === b.repo.toLowerCase();
 
+/**
+ * How long a `gh` call on a page load may hold the server: `spawnSync` blocks the event loop,
+ * so a hung network freezes every tab until it returns.
+ */
+export const PAGE_GH_TIMEOUT_MS = 8_000;
+let serveGhTimeout = false;
+/**
+ * The web server's page-load reads (`fetchPrMeta` unless `fresh`, and `listOpenPrs`) give up
+ * after `PAGE_GH_TIMEOUT_MS`; the CLI and MCP keep 120 s (owner, 2026-11-24-pr-review-requests-r2).
+ * `serve.ts` turns it on, as `mcp.ts` calls `markAgentSession`: the surface decides.
+ */
+export function useServeGhTimeout(): void { serveGhTimeout = true; }
+/** For tests only: the suite is one process, so a test that turns it on turns it off. */
+export function clearServeGhTimeout(): void { serveGhTimeout = false; }
+
 function gh(args: string[], cwd?: string, timeout = 120_000): { ok: boolean; out: string; err: string } {
   const r = spawnSync(ghBin(), args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout });
-  return { ok: r.status === 0, out: r.stdout ?? "", err: (r.stderr ?? "").trim() };
+  const timedOut = (r.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT";
+  return { ok: r.status === 0, out: r.stdout ?? "", err: timedOut ? `timed out after ${timeout / 1000}s` : (r.stderr ?? "").trim() };
 }
 
 /**
@@ -86,7 +102,7 @@ const MERGED_LIMIT = 200;
 function mergedList(repoSlug: string): { nums: Map<number, Merge>; capped: boolean } | null {
   const hit = mergedCache.get(repoSlug);
   if (hit && Date.now() - hit.at < MERGED_TTL_MS) return hit;
-  const r = gh(["pr", "list", "--repo", repoSlug, "--state", "merged", "--limit", String(MERGED_LIMIT), "--json", "number,mergedAt,mergeCommit"], undefined, 8_000);
+  const r = gh(["pr", "list", "--repo", repoSlug, "--state", "merged", "--limit", String(MERGED_LIMIT), "--json", "number,mergedAt,mergeCommit"], undefined, PAGE_GH_TIMEOUT_MS);
   if (!r.ok) return null;
   try {
     const parsed = JSON.parse(r.out) as { number: number; mergedAt?: string; mergeCommit?: { oid?: string } | null }[];
@@ -118,7 +134,7 @@ function mergedOne(repoSlug: string, n: number): Merge | false | null {
   const key = `${repoSlug}#${n}`;
   const hit = oneCache.get(key);
   if (hit && (hit.merged !== false || Date.now() - hit.at < MERGED_TTL_MS)) return hit.merged;
-  const r = gh(["pr", "view", String(n), "--repo", repoSlug, "--json", "state,mergedAt,mergeCommit"], undefined, 8_000);
+  const r = gh(["pr", "view", String(n), "--repo", repoSlug, "--json", "state,mergedAt,mergeCommit"], undefined, PAGE_GH_TIMEOUT_MS);
   if (!r.ok) return null;
   try {
     const j = JSON.parse(r.out) as { state: string; mergedAt?: string; mergeCommit?: { oid?: string } | null };
@@ -275,7 +291,9 @@ export function fetchPrMeta(ref: PrRef, opts: { fresh?: boolean } = {}): PrMeta 
   const key = `${ref.owner}/${ref.repo}#${ref.number}`;
   const hit = metaCache.get(key);
   if (!opts.fresh && hit && Date.now() - hit.at < META_TTL_MS) return hit.value;
-  const r = gh(["pr", "view", String(ref.number), "--repo", `${ref.owner}/${ref.repo}`, "--json", PR_FIELDS]);
+  // A `fresh` read is outward-facing (above) and must get its answer, so it is never shortened.
+  const r = gh(["pr", "view", String(ref.number), "--repo", `${ref.owner}/${ref.repo}`, "--json", PR_FIELDS], undefined,
+    serveGhTimeout && !opts.fresh ? PAGE_GH_TIMEOUT_MS : undefined);
   if (!r.ok) return { error: `gh pr view failed: ${r.err || "unknown error"}` };
   try {
     const j = JSON.parse(r.out);
@@ -322,7 +340,8 @@ export const OPEN_PR_CAP = 50;
 
 /** Open PRs for a repo, newest first — the "what's on my plate" list. */
 export function listOpenPrs(repoSlug: string): { prs: PrMeta[]; truncated: boolean } | { error: string } {
-  const r = gh(["pr", "list", "--repo", repoSlug, "--state", "open", "--limit", String(OPEN_PR_CAP + 1), "--json", PR_LIST_FIELDS]);
+  const r = gh(["pr", "list", "--repo", repoSlug, "--state", "open", "--limit", String(OPEN_PR_CAP + 1), "--json", PR_LIST_FIELDS], undefined,
+    serveGhTimeout ? PAGE_GH_TIMEOUT_MS : undefined);
   if (!r.ok) return { error: `gh pr list failed: ${r.err || "unknown error"}` };
   return parseOpenPrList(r.out);
 }
