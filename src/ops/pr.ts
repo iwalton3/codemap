@@ -633,7 +633,8 @@ export async function prsFor(root: string) {
   if ("error" in list) return list;
   // Each row's review marks, stale against the head `gh` just returned: one projection read.
   const { marksForPrs } = await import("../ops-shared.js");
-  return { ...list, marks: await marksForPrs(root, list.prs) };
+  const m = await marksForPrs(root, list.prs);
+  return { ...list, marks: m.byPr, scope: m.scope };
 }
 
 /** Open PRs for a repo slug (`owner/repo`) — the inbox. */

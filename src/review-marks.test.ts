@@ -161,8 +161,8 @@ test("a branch mark carries onto the pull request once linked, stale against a l
     const after = (await marksAt(r.root, "12", r.second));
     assert.deepEqual(after.map((x) => [x.target, x.stale]), [["12", false]]);
     // The inbox's read: one call for a page of rows, stale against each row's head.
-    assert.deepEqual(Object.keys(await shared.marksForPrs(r.root, [{ number: 12, headSha: r.first }, { number: 13, headSha: r.first }])), ["12"]);
-    assert.equal((await shared.marksForPrs(r.root, [{ number: 12, headSha: r.first }]))["12"]![0]!.stale, true);
+    assert.deepEqual(Object.keys((await shared.marksForPrs(r.root, [{ number: 12, headSha: r.first }, { number: 13, headSha: r.first }])).byPr), ["12"]);
+    assert.equal((await shared.marksForPrs(r.root, [{ number: 12, headSha: r.first }])).byPr["12"]![0]!.stale, true);
   } finally { r.cleanup(); }
 });
 
@@ -419,5 +419,17 @@ test("I7: a numeric headSha or relocation target over MCP reads as its string fo
     ], { env: { CODEMAP_AGENT_MODEL: "claude-test", CODEMAP_GH: join(r.root, "no-such-gh") } });
     assert.match(JSON.parse(mark!).error ?? "", /"123" is not a commit/, mark!);
     assert.match(moved!, /queued for a person/, moved!);
+  } finally { r.cleanup(); }
+});
+
+test("I1: marks read from a missing sidecar say they are not authoritative, not \"none\"", async () => {
+  const r = await repo();   // `.codemap/sidecar` names a path no write has created yet
+  try {
+    // No write before the asserts: a write on this never-folded store would create the sidecar.
+    const page = await shared.prReviewMarks(r.root, "7", { head: null }) as any;
+    assert.equal(page.scope?.status, "blocked", JSON.stringify(page));
+    assert.equal(page.scope?.diagnostic?.reason, "sidecar-missing");
+    const inbox = await shared.marksForPrs(r.root, [{ number: 7, headSha: r.first }]) as any;
+    assert.equal(inbox.scope?.status, "blocked", JSON.stringify(inbox));
   } finally { r.cleanup(); }
 });

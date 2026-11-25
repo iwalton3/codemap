@@ -12,7 +12,7 @@ import { repairPresentation } from './repair-presentation.js';
  */
 
 import { Component, defineComponent, html, when, each } from './vendor/vdx/framework.js';
-import { api, apiPost, pageShell, nav, go, href, errText, taskError, copyIdButton, heldMark, sharedUrl, reviewLabel } from './core.js';
+import { api, apiPost, pageShell, nav, go, href, errText, taskError, copyIdButton, heldMark, sharedUrl, reviewLabel, blockedBanner } from './core.js';
 
 /**
  * What a pending ask reads as on the row.
@@ -44,22 +44,6 @@ const PENDING_LABEL = {
   refute: 'refuted', resolve: 'fixed', invalidate: 'invalid',
   withdraw: 'withdrawn', promote: 'promotion',
 };
-
-/**
- * The banner for a scope that cannot be answered from authoritatively.
- *
- * The rows are still shown — see PROPOSAL-provenance.md §7: a reviewer who can see
- * what the team wrote is better placed to repair a fork than one staring at an
- * empty page. Which is exactly why this has to be impossible to miss.
- *
- * @param {{status: string, diagnostic?: {reason: string, detail: string, evidence: string[]}}} [scope]
- */
-const blockedBanner = (scope) => when(!!scope, () => html`
-  <div class="blocked">
-    <b>not authoritative</b> — ${scope.diagnostic?.detail ?? 'this scope is blocked'}
-    ${when(!!scope.diagnostic?.evidence?.length, () => html`
-      <div><code>${scope.diagnostic.evidence.join(', ')}</code></div>`)}
-  </div>`);
 
 /**
  * The API shapes come from `ops-shared` ITSELF, not from a hand-written copy —

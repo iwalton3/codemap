@@ -1929,10 +1929,12 @@ const shown = (m: ReviewMark, head: string | null | undefined): ShownMark => ({
  * Every mark on the record. `readCached`, like every other shared read: it folds a session's
  * staged acts on top of the log, so a mark you just made shows before it syncs.
  */
-async function allMarks(root: string): Promise<ReviewMark[]> {
+async function allMarks(root: string): Promise<{ marks: ReviewMark[] } & ScopeStatus> {
   const cfg = resolveSidecar(root);
-  if (!cfg) return [];
-  return (await readCached(root, cfg.path, reviewScope(cfg.universe), sidecarIdentity(cfg), foldReviews, reviewsProjection)).value.marks;
+  // No sidecar is not a blocked one: a mark cannot exist without one.
+  if (!cfg) return { marks: [], status: "complete" };
+  const { value, ...status } = await readCached(root, cfg.path, reviewScope(cfg.universe), sidecarIdentity(cfg), foldReviews, reviewsProjection);
+  return { marks: value.marks, ...status };
 }
 
 /**
@@ -1971,12 +1973,13 @@ function reviewMarksByTarget(all: ReviewMark[]): Map<string, ReviewMark[]> {
  */
 export async function prReviewMarks(
   root: string, pr: number | string, opts: { head?: string | null; lookup?: PrLookup } = {},
-): Promise<{ marks: ShownMark[]; head: string | null } | { error: string }> {
+): Promise<{ marks: ShownMark[]; head: string | null; scope?: ReturnType<typeof nonAuthoritative> } | { error: string }> {
   const t = reviewTargetKey(root, pr);
   if ("error" in t) return t;
   // `null` is an answer (the caller asked and nobody knew); only `undefined` means "go and ask".
   const head = opts.head !== undefined ? opts.head : currentPrHead(root, t.key, opts.lookup);
-  return { marks: marksOn(root, await allMarks(root), t.key).map((m) => shown(m, head)), head };
+  const { marks, ...status } = await allMarks(root);
+  return { marks: marksOn(root, marks, t.key).map((m) => shown(m, head)), head, scope: nonAuthoritative(status) };
 }
 
 /**
@@ -1992,15 +1995,14 @@ function currentPrHead(root: string, pr: string, lookup?: PrLookup): string | nu
 }
 
 /** Marks for a page of pull requests whose heads the caller already holds (the inbox). One read. */
-export async function marksForPrs(root: string, prs: { number: number; headSha: string }[]): Promise<Record<string, ShownMark[]>> {
-  const out: Record<string, ShownMark[]> = {};
-  const all = await allMarks(root);
-  if (!all.length) return out;
-  for (const p of prs) {
+export async function marksForPrs(root: string, prs: { number: number; headSha: string }[]) {
+  const byPr: Record<string, ShownMark[]> = {};
+  const { marks: all, ...status } = await allMarks(root);
+  for (const p of all.length ? prs : []) {
     const marks = marksOn(root, all, p.number);
-    if (marks.length) out[String(p.number)] = marks.map((m) => shown(m, p.headSha));
+    if (marks.length) byPr[String(p.number)] = marks.map((m) => shown(m, p.headSha));
   }
-  return out;
+  return { byPr, scope: nonAuthoritative(status) };
 }
 
 // --- links between pull requests (plan 2026-11-24-pr-review-requests §3) -----------------
@@ -2017,8 +2019,9 @@ function resolvePrId(root: string, input: unknown): string | { error: string } {
     : `"${input}" is not owner/repo#N, and this universe has no GitHub origin to read a bare number against` };
 }
 
-async function readPrLinksCached(root: string, cfg: SidecarConfig): Promise<PrLink[]> {
-  return (await readCached(root, cfg.path, PR_LINKS_SCOPE, sidecarIdentity(cfg), foldPrLinks, prLinksProjection)).value;
+async function readPrLinksCached(root: string, cfg: SidecarConfig): Promise<{ links: PrLink[] } & ScopeStatus> {
+  const { value, ...status } = await readCached(root, cfg.path, PR_LINKS_SCOPE, sidecarIdentity(cfg), foldPrLinks, prLinksProjection);
+  return { links: value, ...status };
 }
 
 /**
@@ -2045,7 +2048,7 @@ export async function linkPrs(root: string, x: string, y: string, opts: { needs?
   const binding = bind(root, opts);
   if ("error" in binding) return binding;
   await ensureSidecar(binding.cfg.path, binding.actor);
-  const now = (await readPrLinksCached(root, binding.cfg)).find((l) => l.a === pair.a && l.b === pair.b);
+  const now = (await readPrLinksCached(root, binding.cfg)).links.find((l) => l.a === pair.a && l.b === pair.b);
   if (now && (!asked || now.needs === pair.needs)) {
     return { ok: true, a: pair.a, b: pair.b, needsFirst: now.needs ? now[now.needs] : null, already: true };
   }
@@ -2054,7 +2057,7 @@ export async function linkPrs(root: string, x: string, y: string, opts: { needs?
   // Omitted keeps a direction this clone may not have seen until the write replayed on the tip.
   let first = needsFirst ?? null;
   if (!asked && !("materialized" in mz)) {
-    const l = (await readPrLinksCached(root, binding.cfg)).find((x) => x.a === pair.a && x.b === pair.b);
+    const l = (await readPrLinksCached(root, binding.cfg)).links.find((x) => x.a === pair.a && x.b === pair.b);
     first = l?.needs ? l[l.needs] : null;
   }
   return { ...mz, ok: true, a: pair.a, b: pair.b, needsFirst: first };
@@ -2068,7 +2071,7 @@ export async function unlinkPrs(root: string, x: string, y: string, opts: Via = 
   const pair = normalizePair(a, b);
   const binding = bind(root, opts);
   if ("error" in binding) return binding;
-  if (!(await readPrLinksCached(root, binding.cfg)).some((l) => l.a === pair.a && l.b === pair.b)) return { error: `${pair.a} and ${pair.b} are not linked` };
+  if (!(await readPrLinksCached(root, binding.cfg)).links.some((l) => l.a === pair.a && l.b === pair.b)) return { error: `${pair.a} and ${pair.b} are not linked` };
   const ev = await unlinkPrsEvent(binding.cfg.path, binding.actor, pair);
   if ("error" in ev) return ev;
   const mz = await materializeAfter(root, binding.cfg, PR_LINKS_SCOPE, foldPrLinks, prLinksProjection);
@@ -2076,7 +2079,7 @@ export async function unlinkPrs(root: string, x: string, y: string, opts: Via = 
 }
 
 /** A number cannot reach `prReviewMarks`' error arm; this says so once rather than casting. */
-const marksIn = (r: Awaited<ReturnType<typeof prReviewMarks>>): ShownMark[] => ("error" in r ? [] : r.marks);
+const marksIn = (r: Awaited<ReturnType<typeof prReviewMarks>>) => ("error" in r ? { marks: [], scope: undefined } : r);
 
 /**
  * The pull requests linked to `pr`, each with its title and state (or `unresolved` when `gh`
@@ -2090,7 +2093,8 @@ export async function prLinks(root: string, pr: string, opts: { universes?: { id
   const cfg = resolveSidecar(root);
   if (!cfg) return { pr: self, links: [], shared: false as const };
   const links = [];
-  for (const l of await readPrLinksCached(root, cfg)) {
+  const { links: all, ...status } = await readPrLinksCached(root, cfg);
+  for (const l of all) {
     if (l.a !== self && l.b !== self) continue;
     const partner = l.a === self ? l.b : l.a;
     const [repoPart, num] = partner.split("#") as [string, string];
@@ -2101,6 +2105,7 @@ export async function prLinks(root: string, pr: string, opts: { universes?: { id
       const s = originSlug(u.path);
       return !!s && prId(s.owner, s.repo, Number(num)) === partner;
     });
+    const theirs = sibling ? marksIn(await prReviewMarks(sibling.path, Number(num), { head: found?.headSha ?? null })) : null;
     links.push({
       pr: partner, number: Number(num),
       /** "together", or which side must merge first. */
@@ -2109,12 +2114,13 @@ export async function prLinks(root: string, pr: string, opts: { universes?: { id
       unresolved: !found,
       title: found?.title ?? null, state: found?.state ?? null, draft: found?.draft ?? false, url: found?.url ?? null,
       lookupError: found ? null : (meta as { error: string }).error,
-      marks: sibling ? marksIn(await prReviewMarks(sibling.path, Number(num), { head: found?.headSha ?? null })) : null,
+      marks: theirs?.marks ?? null,
+      marksScope: theirs?.scope,
       marksNote: sibling ? null : "review status unknown: not in this workspace",
       by: l.by.principal, agent: !!l.by.via, at: l.at,
     });
   }
-  return { pr: self, links, shared: true as const };
+  return { pr: self, links, shared: true as const, scope: nonAuthoritative(status) };
 }
 
 /**
@@ -3304,7 +3310,7 @@ export async function sharedHub(root: string) {
   // C2: "Roll marks onto PR row"): each reviewer's latest mark across it and the branches it was
   // opened from, so a branch mark gives a PR with no findings a row. The branch's own row keeps
   // its count; findings stay one row per key.
-  const all = await allMarks(root);
+  const { marks: all } = await allMarks(root);
   const marks = reviewMarksByTarget(all);
   const counted = await findingCountsByPr(root);
   const addRow = (key: string) => { if (!counted.some((c) => c.pr === key)) counted.push({ pr: key, total: 0, waiting: 0, unshared: 0 }); };

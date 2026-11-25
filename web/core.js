@@ -234,6 +234,22 @@ export const loaded = async (fn) => { try { return await fn(); } catch (e) { ret
 export const taskError = (task) => (task && task.error ? errText(task.error) : null);
 
 /**
+ * The banner for a scope that cannot be answered from authoritatively.
+ *
+ * The rows are still shown — see PROPOSAL-provenance.md §7: a reviewer who can see
+ * what the team wrote is better placed to repair a fork than one staring at an
+ * empty page. Which is exactly why this has to be impossible to miss.
+ *
+ * @param {{status: string, diagnostic?: {reason: string, detail: string, evidence: string[]}}} [scope]
+ */
+export const blockedBanner = (scope) => when(!!scope, () => html`
+  <div class="blocked">
+    <b>not authoritative</b> — ${scope.diagnostic?.detail ?? 'this scope is blocked'}
+    ${when(!!scope.diagnostic?.evidence?.length, () => html`
+      <div><code>${scope.diagnostic.evidence.join(', ')}</code></div>`)}
+  </div>`);
+
+/**
  * Narrow an ops reply to its failure arm.
  *
  * An ops function returns `{ error }` or a payload, and TypeScript normalises the

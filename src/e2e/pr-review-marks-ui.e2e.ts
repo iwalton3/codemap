@@ -7,6 +7,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { team, edit, commit, branch, pushBranch, openPr, type Team, type Member } from "../oracle.js";
 import { resolvePlaywright, launchPlaywright, startServer, type Server } from "./harness.js";
+import { existsSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 const pw = resolvePlaywright();
 const skip = pw ? false : "playwright not resolvable (set CODEMAP_E2E_PLAYWRIGHT)";
@@ -138,6 +140,71 @@ test("C6: a read that failed says so, it does not render as nothing", { skip }, 
     await page.reload();
     await page.waitForSelector("main .prmarks");
     assert.match(await page.textContent("main .prmarks"), /review marks could not be read: not a pull request/);
+    await page.close();
+  } finally { await browser?.close(); server?.stop(); t.dispose(); }
+});
+
+// --- review round 2 (2026-11-24-pr-review-requests-r2), I1 -------------------------------
+
+test("I1: marks read from a missing sidecar say \"not authoritative\", not \"no review marked yet\"", { skip }, async () => {
+  const t: Team = await team(["ana@acme.test"]);
+  let server: Server | undefined, browser: any;
+  try {
+    const ana = t.all[0] as Member;
+    branch(ana, "feature/x", { create: true });
+    edit(ana, { "src/x.ts": "export function x(n: number) {\n  return n + 1;\n}\n" });
+    commit(ana, "x");
+    pushBranch(ana, "feature/x");
+    branch(ana, "main");
+    openPr(ana, 41, { branch: "feature/x" });
+    // Blocked for real: the configured sidecar is not there. Nothing writes after this, or the
+    // write would create it.
+    const missing = join(ana.repo, "not-cloned-yet");
+    writeFileSync(join(ana.repo, ".codemap", "sidecar"), missing);
+
+    server = await startServer(ana.repo);
+    const u = (await (await fetch(`${server.url}/api/universes`)).json()).primary;
+    browser = await launchPlaywright(pw);
+    const page = await browser.newPage();
+    await page.goto(`${server.url}/#/u/${u}/pr/41/`);
+    await page.waitForSelector("main .prmarks", { timeout: 60_000 });
+    await page.waitForSelector("main .prhead .blocked");
+    const head = await page.textContent("main .prhead");
+    assert.match(head, /not authoritative/);
+    assert.doesNotMatch(head, /no review marked yet/);
+    assert.equal(existsSync(missing), false, "the page load made no sidecar, so the scope stayed blocked");
+    await page.close();
+  } finally { await browser?.close(); server?.stop(); t.dispose(); }
+});
+
+test("I1: a blocked links scope and a blocked partner say so in the links box", { skip }, async () => {
+  const t: Team = await team(["ana@acme.test"]);
+  let server: Server | undefined, browser: any;
+  try {
+    const ana = t.all[0] as Member;
+    branch(ana, "feature/x", { create: true });
+    edit(ana, { "src/x.ts": "export function x(n: number) {\n  return n + 1;\n}\n" });
+    commit(ana, "x");
+    pushBranch(ana, "feature/x");
+    branch(ana, "main");
+    openPr(ana, 41, { branch: "feature/x" });
+    server = await startServer(ana.repo);
+    const u = (await (await fetch(`${server.url}/api/universes`)).json()).primary;
+    browser = await launchPlaywright(pw);
+    const page = await browser.newPage();
+    // Mocked: a GitHub-origin page would reach the network. `tsc -p web` ties these field names
+    // to the op through `ApiMap`.
+    const scope = { status: "blocked", diagnostic: { reason: "sidecar-missing", detail: "the configured sidecar is not at /nowhere", evidence: ["/nowhere"] } };
+    await page.route((url: URL) => url.pathname === "/api/pr/links", (r: any) => r.fulfill({ json: { pr: "acme/api#41", shared: true, scope, links: [{
+      pr: "acme/web#3", number: 3, order: "together", universe: "web", unresolved: true, lookupError: "offline", title: null, state: null,
+      draft: false, url: null, marks: [], marksScope: scope, marksNote: null, by: "ana@acme.test", agent: false, at: "2026-11-24T00:00:00Z",
+    }] } }));
+    await page.goto(`${server.url}/#/u/${u}/pr/41/`);
+    await page.waitForSelector("main .prlink", { timeout: 60_000 });
+    const box = await page.textContent("main .prlinks");
+    assert.match(box, /not authoritative/, "the links scope");
+    assert.match(await page.textContent("main .prlink"), /review status not authoritative/, "the partner's marks");
+    assert.doesNotMatch(box, /not reviewed|none — link/);
     await page.close();
   } finally { await browser?.close(); server?.stop(); t.dispose(); }
 });

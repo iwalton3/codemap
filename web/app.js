@@ -38,7 +38,7 @@ import {
 
 import {
   errText, hitTarget, apiPost, api, loaded, taskError, isErr, pageShell, nav, go, href, setRouter, postSeen,
-  copyIdButton, heldMark, jumpTarget, worthResolving, goReplace, sharedUrl, reviewLabel,
+  copyIdButton, heldMark, jumpTarget, worthResolving, goReplace, sharedUrl, reviewLabel, blockedBanner,
 } from './core.js';
 
 /**
@@ -3087,6 +3087,7 @@ class PrStoryPage extends Component {
    *   sharedBusy: boolean,
    *   sharedNote: string | null,
    *   marks: Exclude<ApiMap['/api/pr/marks'], { error: string }>['marks'] | null,
+   *   marksScope: Exclude<ApiMap['/api/pr/marks'], { error: string }>['scope'] | null,
    *   marksErr: string | null,
    *   linksErr: string | null,
    *   sharedErr: string | null,
@@ -3118,7 +3119,7 @@ class PrStoryPage extends Component {
       // Other reviews' held-back findings are collapsed by default; this opens them.
       showElsewhere: false,
       sharedBusy: false, sharedNote: null,
-      marks: null, markBusy: false,
+      marks: null, marksScope: null, markBusy: false,
       links: null, linkOther: '', linkNeeds: '', linkBusy: false,
       // Why each read failed, so a failure renders as one and not as "none" (round r1, C6).
       marksErr: null, linksErr: null, sharedErr: null, offStoryErr: null,
@@ -3155,6 +3156,7 @@ class PrStoryPage extends Component {
       .catch((e) => ({ error: e.message }));
     this.state.marksErr = isErr(got) ? got.error : null;
     this.state.marks = isErr(got) ? null : got.marks;
+    this.state.marksScope = isErr(got) ? null : got.scope ?? null;
   }
 
   /** Pull requests linked to this one (one workspace record, read from either side). */
@@ -3203,7 +3205,8 @@ class PrStoryPage extends Component {
     if (!d.shared) return html``;
     return html`<div class="prlinks">
       <div class="prlinks-head">linked pull requests <span class="dim">· display only, nothing is blocked</span></div>
-      ${when(!d.links.length, () => html`<div class="dim fs">none — link the pull request this one ships with, or one it must wait for.</div>`)}
+      ${blockedBanner(d.scope)}
+      ${when(!d.links.length && !d.scope, () => html`<div class="dim fs">none — link the pull request this one ships with, or one it must wait for.</div>`)}
       ${each(d.links, l => html`<div class="prlink">
         ${l.universe
           ? html`<a class="prlink-pr" href="${href(prUrl(l.universe, String(l.number)))}">${l.pr}</a>`
@@ -3215,7 +3218,9 @@ class PrStoryPage extends Component {
           : l.order === 'this-first' ? html`<span class="dim prlink-order">${l.pr} needs this merged first</span>`
           : html`<span class="dim prlink-order">merges together</span>`}
         ${l.marks
-          ? (l.marks.length ? html`${each(l.marks, m => reviewMarkEl(m, { short: true }), m => m.by + (m.agent ? '/agent' : ''))}` : html`<span class="dim">not reviewed</span>`)
+          ? html`${each(l.marks, m => reviewMarkEl(m, { short: true }), m => m.by + (m.agent ? '/agent' : ''))}${l.marksScope
+            ? html`<span class="dim" title="${l.marksScope.diagnostic?.detail ?? 'its review marks are blocked'}">review status not authoritative</span>`
+            : when(!l.marks.length, () => html`<span class="dim">not reviewed</span>`)}`
           : html`<span class="dim">${l.marksNote}</span>`}
         <button class="prlink-unlink" disabled="${this.state.linkBusy}" title="remove this link for the whole team" on-click="${() => this.unlinkPr(l.pr)}">unlink</button>
       </div>`, l => l.pr)}
@@ -4189,11 +4194,12 @@ class PrStoryPage extends Component {
           ${each(this.state.marks || [], m => reviewMarkEl(m), m => m.by + (m.agent ? '/agent' : ''))}
           ${this.state.marksErr
             ? html`<span class="warn">review marks could not be read: ${this.state.marksErr}</span>`
-            : when(!(this.state.marks || []).length, () => html`<span class="dim">no review marked yet</span>`)}
+            : when(!(this.state.marks || []).length && !this.state.marksScope, () => html`<span class="dim">no review marked yet</span>`)}
           ${when(!!(this.stores.nav.universes.find(x => x.id === u) || {}).sidecar, () => html`<button class="markrev" disabled="${this.state.markBusy}"
             title="record for the team that you reviewed this pull request at ${st.refs.head.slice(0, 7)}, findings or not. It reads stale once somebody pushes."
             on-click="${() => this.markReviewed()}">${this.state.markBusy ? 'marking…' : 'mark reviewed'}</button>`)}
         </div>
+        ${blockedBanner(this.state.marksScope)}
         ${when(!!(this.stores.nav.universes.find(x => x.id === u) || {}).sidecar, () => html`<div class="bactions">
           <button disabled="${this.state.sharedBusy}"
             title="send your findings on this pull request to the team's sidecar and receive theirs, then re-read this page. Nothing goes to GitHub — that is the push panel."
@@ -4321,6 +4327,7 @@ class PrInboxPage extends Component {
         </select>
         <label><input type="checkbox" class="prorder-group" checked="${this.state.byAuthor}" on-change="${(e) => this.choose({ byAuthor: e.target.checked })}"> group by author</label>
       </div>
+      ${blockedBanner(d.scope)}
       ${when(!d.prs.length, () => html`<div class="dim">no open pull requests.</div>`)}
       ${each(groups, g => html`${when(g.author !== null, () => html`<h3 class="prgroup"><span class="prgroup-author">${g.author}</span> <span class="dim">· ${g.prs.length}</span></h3>`)}
         ${each(g.prs, p => this.row(u, p, d.marks && d.marks[String(p.number)]), p => p.number)}`, g => g.author ?? '')}

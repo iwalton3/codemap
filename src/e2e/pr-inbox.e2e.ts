@@ -9,6 +9,9 @@
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { resolvePlaywright, launchPlaywright, startServer, makeFixture, type Server, type Fixture } from "./harness.js";
 
 const pw = resolvePlaywright();
@@ -104,4 +107,36 @@ describe("PR inbox: landing page and ordering", { skip: pw ? false : "playwright
       assert.equal(await page.getAttribute("main .prs-unavailable a", "href"), `#/u/${gh.universe}/`);
     } finally { await page.close(); }
   });
+});
+
+// --- review round 2 (2026-11-24-pr-review-requests-r2), I1 -------------------------------
+
+test("I1: an inbox whose review marks come from a missing sidecar says they are not authoritative", {
+  skip: !pw ? "playwright not resolvable (set CODEMAP_E2E_PLAYWRIGHT)" : process.platform === "win32" ? "a fake `gh` cannot be a script on Windows" : false,
+}, async () => {
+  // Nothing mocked: a stub `gh` answers `gh pr list`, and the configured sidecar is not there.
+  const dir = mkdtempSync(join(tmpdir(), "codemap-inbox-gh-"));
+  const bin = join(dir, "gh"), list = join(dir, "list.json");
+  writeFileSync(list, JSON.stringify([{ number: 41, url: "", title: "forty-one", author: { login: "ana" }, baseRefName: "main", headRefName: "x",
+    baseRefOid: "0".repeat(40), headRefOid: "1".repeat(40), isDraft: false, state: "OPEN", createdAt: "2026-11-24T00:00:00Z",
+    updatedAt: "2026-11-24T00:00:00Z", additions: 1, deletions: 0, changedFiles: 1 }]));
+  writeFileSync(bin, `#!/bin/sh\n[ "$1" = --version ] && exit 0\n[ "$2" = list ] && exec cat '${list}'\nexit 1\n`); chmodSync(bin, 0o755);
+  const fx = await makeFixture();
+  spawnSync("git", ["remote", "add", "origin", "https://github.com/acme/fixture.git"], { cwd: fx.root });
+  writeFileSync(join(fx.root, ".codemap", "sidecar"), join(fx.root, "not-cloned-yet"));
+  const was = process.env.CODEMAP_GH;
+  let server: Server | undefined, browser: any;
+  try {
+    process.env.CODEMAP_GH = bin;   // inherited by the server it starts
+    server = await startServer(fx.root);
+    browser = await launchPlaywright(pw);
+    const page = await browser.newPage();
+    await page.goto(`${server.url}/#/u/${fx.universe}/prs/`);
+    await page.waitForSelector("main .prrow", { timeout: 30_000 });
+    assert.match(await page.textContent("main"), /not authoritative/);
+    await page.close();
+  } finally {
+    if (was === undefined) delete process.env.CODEMAP_GH; else process.env.CODEMAP_GH = was;
+    await browser?.close(); server?.stop(); fx.cleanup(); rmSync(dir, { recursive: true, force: true });
+  }
 });

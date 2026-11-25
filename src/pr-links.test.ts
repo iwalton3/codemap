@@ -243,3 +243,18 @@ test("I7: a numeric `needs` over MCP is the pull request it names, not a TypeErr
     assert.equal(JSON.parse(out!).needsFirst, "acme/api#1", out!);
   } finally { w.cleanup(); }
 });
+
+test("I1: links and a partner's marks read from a missing sidecar say they are not authoritative", async () => {
+  const w = await workspace();
+  try {
+    // Both universes share one sidecar path; no write has created it yet.
+    const own = await shared.prLinks(w.api.path, "7", { universes: w.universes, lookup }) as any;
+    assert.equal(own.scope?.status, "blocked", JSON.stringify(own));
+    // A partner in a sibling universe whose sidecar is missing, linked from one that has it.
+    writeFileSync(join(w.api.path, ".codemap", "sidecar"), join(w.api.path, "..", "api-side"), "utf8");
+    await shared.linkPrs(w.api.path, "7", WEB);
+    const r = await shared.prLinks(w.api.path, "7", { universes: w.universes, lookup }) as any;
+    assert.equal(r.scope, undefined, "this universe's links are complete");
+    assert.equal(r.links[0]?.marksScope?.status, "blocked", JSON.stringify(r.links[0]));
+  } finally { w.cleanup(); }
+});
