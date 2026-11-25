@@ -148,7 +148,7 @@ test("the standard projection's table set is pinned to a materializer version", 
   // 58: a rule carries its standing (level, interim, authority, lapsesWhen) and the fold
   // learned `amend_standing`. Rows keep their shape (standing rides in `body`), so the
   // operation-kind pin below is what sees it.
-  assert.equal(MATERIALIZER_VERSION, 60, "and record the new number here");
+  assert.equal(MATERIALIZER_VERSION, 61, "and record the new number here");
 });
 
 /**
@@ -161,7 +161,7 @@ test("the standard fold's operation kinds are pinned to a materializer version",
   assert.deepEqual([...OPERATION_KINDS].sort(), [
     "add_criterion", "add_requirement", "amend_standing", "amend_statement", "move_section", "retire_requirement",
   ], "the standard fold learned or forgot an operation kind — bump MATERIALIZER_VERSION with it");
-  assert.equal(MATERIALIZER_VERSION, 60, "and record the new number here");
+  assert.equal(MATERIALIZER_VERSION, 61, "and record the new number here");
 });
 
 /**
@@ -201,7 +201,7 @@ test("the findings fold's event vocabulary is pinned to a materializer version",
   const wo = src.slice(src.indexOf("const witnessOf"), src.indexOf("};", src.indexOf("const witnessOf")));
   assert.deepEqual([...new Set([...wo.matchAll(/str\(w, "(\w+)"\)|w!\.(\w+)/g)].map((m) => m[1] ?? m[2]!))].sort(),
     ["anchorId", "bodyHash", "deleted"], "the fold reads a new witness field — bump MATERIALIZER_VERSION with it");
-  assert.equal(MATERIALIZER_VERSION, 60, "and record the new number here");
+  assert.equal(MATERIALIZER_VERSION, 61, "and record the new number here");
 });
 
 /**
@@ -222,7 +222,37 @@ test("the decisions fold's event vocabulary is pinned to a materializer version"
   const block = proj.slice(proj.indexOf("export const decisionsProjection"), proj.indexOf("/** Shared notes"));
   assert.deepEqual([...new Set([...block.matchAll(/INSERT INTO (\w+)/g)].map((m) => m[1]!))].sort(),
     ["decision_comparisons", "decision_records", "decision_rounds", "logged_questions"], "the decisions projection's tables changed — bump MATERIALIZER_VERSION with them");
-  assert.equal(MATERIALIZER_VERSION, 60, "and record the new number here");
+  assert.equal(MATERIALIZER_VERSION, 61, "and record the new number here");
+});
+
+/**
+ * The `reviews/` fold's vocabulary and tables, pinned the same way: a teammate a day behind
+ * folds `review.ran` into nothing, upgrades, and without a bump serves those cached rows for ever.
+ */
+test("the reviews fold's event vocabulary is pinned to a materializer version", async () => {
+  const { MATERIALIZER_VERSION } = await import("./materialize.js");
+  const src = readFileSync("src/shared-reviews.ts", "utf8");
+  const fold = src.slice(src.indexOf("export function foldReviewsReport"), src.indexOf("export function foldReviewLinksReport"));
+  const kinds = [...new Set([...fold.matchAll(/kind === "(review\.[a-zA-Z]+)"/g)].map((m) => m[1]!))].sort();
+  assert.deepEqual(kinds, ["review.linked", "review.ran"], "the reviews fold learned or forgot an event — bump MATERIALIZER_VERSION with it");
+  const proj = readFileSync("src/shared-projections.ts", "utf8");
+  const body = proj.slice(proj.indexOf("export const reviewsProjection"), proj.indexOf("export const prLinksProjection"));
+  assert.deepEqual([...new Set([...body.matchAll(/(?:FROM|INTO) (\w+)/g)].map((m) => m[1]!))].sort(),
+    ["review_link", "review_marks"], "the reviews projection's tables changed — bump MATERIALIZER_VERSION with them");
+  assert.equal(MATERIALIZER_VERSION, 61, "and record the new number here");
+});
+
+/** The `links/prs` fold's vocabulary and table, pinned the same way (plan 2026-11-24 §3, rides 61). */
+test("the pull-request links fold's vocabulary is pinned to a materializer version", async () => {
+  const { MATERIALIZER_VERSION } = await import("./materialize.js");
+  const src = readFileSync("src/shared-pr-links.ts", "utf8");
+  const fold = src.slice(src.indexOf("export function foldPrLinksReport"), src.indexOf("registerReport("));
+  assert.deepEqual([...new Set([...fold.matchAll(/"(pr\.[a-zA-Z]+)"/g)].map((m) => m[1]!))].sort(), ["pr.linked", "pr.unlinked"],
+    "the links fold learned or forgot an event — bump MATERIALIZER_VERSION with it");
+  const proj = readFileSync("src/shared-projections.ts", "utf8");
+  const body = proj.slice(proj.indexOf("export const prLinksProjection"), proj.indexOf("/** Review topics"));
+  assert.deepEqual([...new Set([...body.matchAll(/(?:FROM|INTO) (\w+)/g)].map((m) => m[1]!))], ["pr_links"]);
+  assert.equal(MATERIALIZER_VERSION, 61, "and record the new number here");
 });
 
 /**
@@ -249,7 +279,7 @@ test("the bugs fold's event vocabulary is pinned to a materializer version", asy
     "bug.corroborated", "bug.filed", "bug.outcome", "bug.promoted", "bug.reopened", "bug.requested", "bug.revised",
     "bug.rulingApplied", "bug.stateChanged", "bug.tracked", "bug.unanchored",
   ], "the bugs fold learned or forgot an event — bump MATERIALIZER_VERSION with it");
-  assert.equal(MATERIALIZER_VERSION, 60, "and record the new number here");
+  assert.equal(MATERIALIZER_VERSION, 61, "and record the new number here");
 });
 
 /**
@@ -307,7 +337,7 @@ test("repair fold event vocabulary and projection are pinned to the materializer
   // vocabulary too: they change what an already-folded scope should say (59 -> 60).
   assert.match(readFileSync("src/leftover-findings.ts", "utf8"), /export const CLOSEOUT_SCHEMA = 6;/);
   assert.match(src, /phase: "witness" \| "fix" \| "regression" \| "mutation";/, "a new execution phase is fold vocabulary");
-  assert.equal(MATERIALIZER_VERSION, 60);
+  assert.equal(MATERIALIZER_VERSION, 61);
 });
 
 test("repair verification event vocabulary and projection are pinned to the materializer", async () => {
@@ -317,7 +347,7 @@ test("repair verification event vocabulary and projection are pinned to the mate
   assert.deepEqual(kinds, ["repair.verification-arbitrated", "repair.verification-recorded", "repair.verification-requested"]);
   assert.match(readFileSync("src/shared-projections.ts", "utf8"), /INSERT OR REPLACE INTO repair_verifications/);
   assert.match(readFileSync("src/db.ts", "utf8"), /CREATE TABLE IF NOT EXISTS repair_verifications/);
-  assert.equal(MATERIALIZER_VERSION, 60);
+  assert.equal(MATERIALIZER_VERSION, 61);
 });
 
 test("the upgrade drops the merge era's contest and divergence questions, and only those", async () => {
@@ -354,5 +384,5 @@ test("the topic families' event vocabularies are pinned to a materializer versio
     "the topics fold learned or forgot an event — bump MATERIALIZER_VERSION with it");
   assert.deepEqual(own("topic-walkthrough/acme-api/t-ab"), ["topic.walkthrough.published"],
     "the topic walkthrough fold learned or forgot an event — bump MATERIALIZER_VERSION with it");
-  assert.equal(MATERIALIZER_VERSION, 60, "and record the new number here");
+  assert.equal(MATERIALIZER_VERSION, 61, "and record the new number here");
 });

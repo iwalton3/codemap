@@ -23,7 +23,7 @@ import { complexityOf, MONEY_RX, reviewTriageFor, setTriageBatch } from "./triag
 import { readTriage } from "./store.js";
 import type { Importance } from "./schema.js";
 import type { Complexity } from "./schema.js";
-import { revParse, mergeBase, hasObject, fetchRef, numstat, readBlobs, isGitRepo, originSlug, prBaseCommit, isAncestor, gitBin, defaultBranch } from "./git.js";
+import { revParse, mergeBase, hasObject, fetchRef, numstat, readBlobs, isGitRepo, originSlug, prBaseCommit, isAncestor, gitBin, ghBin, defaultBranch } from "./git.js";
 import { splitSpec, buildStory, layerOf, spineRole, type PrStory, type StoryStep, type StoryChapter, backendSpineRole } from "./pr-story.js";
 import { planPromotion, type Promotion } from "./pr-promote.js";
 import { sameBody } from "./normalize.js";
@@ -45,9 +45,25 @@ export function parsePrRef(input: string, fallback?: { owner: string; repo: stri
 const sameRepo = (a: { owner: string; repo: string }, b: { owner: string; repo: string }): boolean =>
   a.owner.toLowerCase() === b.owner.toLowerCase() && a.repo.toLowerCase() === b.repo.toLowerCase();
 
+/**
+ * How long a `gh` call on a page load may hold the server: `spawnSync` blocks the event loop,
+ * so a hung network freezes every tab until it returns.
+ */
+export const PAGE_GH_TIMEOUT_MS = 8_000;
+let serveGhTimeout = false;
+/**
+ * The web server's page-load reads (`fetchPrMeta` unless `fresh`, and `listOpenPrs`) give up
+ * after `PAGE_GH_TIMEOUT_MS`; the CLI and MCP keep 120 s (owner, 2026-11-24-pr-review-requests-r2).
+ * `serve.ts` turns it on, as `mcp.ts` calls `markAgentSession`: the surface decides.
+ */
+export function useServeGhTimeout(): void { serveGhTimeout = true; }
+/** For tests only: the suite is one process, so a test that turns it on turns it off. */
+export function clearServeGhTimeout(): void { serveGhTimeout = false; }
+
 function gh(args: string[], cwd?: string, timeout = 120_000): { ok: boolean; out: string; err: string } {
-  const r = spawnSync("gh", args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout });
-  return { ok: r.status === 0, out: r.stdout ?? "", err: (r.stderr ?? "").trim() };
+  const r = spawnSync(ghBin(), args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout });
+  const timedOut = (r.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT";
+  return { ok: r.status === 0, out: r.stdout ?? "", err: timedOut ? `timed out after ${timeout / 1000}s` : (r.stderr ?? "").trim() };
 }
 
 /**
@@ -86,7 +102,7 @@ const MERGED_LIMIT = 200;
 function mergedList(repoSlug: string): { nums: Map<number, Merge>; capped: boolean } | null {
   const hit = mergedCache.get(repoSlug);
   if (hit && Date.now() - hit.at < MERGED_TTL_MS) return hit;
-  const r = gh(["pr", "list", "--repo", repoSlug, "--state", "merged", "--limit", String(MERGED_LIMIT), "--json", "number,mergedAt,mergeCommit"], undefined, 8_000);
+  const r = gh(["pr", "list", "--repo", repoSlug, "--state", "merged", "--limit", String(MERGED_LIMIT), "--json", "number,mergedAt,mergeCommit"], undefined, PAGE_GH_TIMEOUT_MS);
   if (!r.ok) return null;
   try {
     const parsed = JSON.parse(r.out) as { number: number; mergedAt?: string; mergeCommit?: { oid?: string } | null }[];
@@ -118,7 +134,7 @@ function mergedOne(repoSlug: string, n: number): Merge | false | null {
   const key = `${repoSlug}#${n}`;
   const hit = oneCache.get(key);
   if (hit && (hit.merged !== false || Date.now() - hit.at < MERGED_TTL_MS)) return hit.merged;
-  const r = gh(["pr", "view", String(n), "--repo", repoSlug, "--json", "state,mergedAt,mergeCommit"], undefined, 8_000);
+  const r = gh(["pr", "view", String(n), "--repo", repoSlug, "--json", "state,mergedAt,mergeCommit"], undefined, PAGE_GH_TIMEOUT_MS);
   if (!r.ok) return null;
   try {
     const j = JSON.parse(r.out) as { state: string; mergedAt?: string; mergeCommit?: { oid?: string } | null };
@@ -191,9 +207,9 @@ export function mergedAfter(prs: string[], createdAt: string, mergedAt: (n: numb
 /** Asked once per PATH: it was a process spawn on every PR resolution, cache hit or not. */
 const ghOnPath = new Map<string, boolean>();
 export function ghAvailable(): boolean {
-  const path = process.env.PATH ?? "";
+  const path = `${ghBin()}\0${process.env.PATH ?? ""}`;
   let ok = ghOnPath.get(path);
-  if (ok === undefined) ghOnPath.set(path, ok = spawnSync("gh", ["--version"], { encoding: "utf8" }).status === 0);
+  if (ok === undefined) ghOnPath.set(path, ok = spawnSync(ghBin(), ["--version"], { encoding: "utf8" }).status === 0);
   return ok;
 }
 
@@ -275,7 +291,9 @@ export function fetchPrMeta(ref: PrRef, opts: { fresh?: boolean } = {}): PrMeta 
   const key = `${ref.owner}/${ref.repo}#${ref.number}`;
   const hit = metaCache.get(key);
   if (!opts.fresh && hit && Date.now() - hit.at < META_TTL_MS) return hit.value;
-  const r = gh(["pr", "view", String(ref.number), "--repo", `${ref.owner}/${ref.repo}`, "--json", PR_FIELDS]);
+  // A `fresh` read is outward-facing (above) and must get its answer, so it is never shortened.
+  const r = gh(["pr", "view", String(ref.number), "--repo", `${ref.owner}/${ref.repo}`, "--json", PR_FIELDS], undefined,
+    serveGhTimeout && !opts.fresh ? PAGE_GH_TIMEOUT_MS : undefined);
   if (!r.ok) return { error: `gh pr view failed: ${r.err || "unknown error"}` };
   try {
     const j = JSON.parse(r.out);
@@ -294,12 +312,48 @@ export function fetchPrMeta(ref: PrRef, opts: { fresh?: boolean } = {}): PrMeta 
   } catch (e) { return { error: `could not parse gh output: ${(e as Error).message}` }; }
 }
 
+export type PrLookup = (ref: PrRef) => PrMeta | { error: string };
+const askGh: PrLookup = (ref) => fetchPrMeta(ref);
+/**
+ * Failed answers, remembered for `META_TTL_MS` as `fetchPrMeta` remembers good ones: a read
+ * that lists several pull requests, offline, otherwise spawns `gh` for each of them on every
+ * load. Keyed by the lookup, so a test's stub never answers for another test's in this
+ * one-process suite; production shares `askGh`'s.
+ */
+const failedLookups = new WeakMap<PrLookup, Map<string, { at: number; error: string }>>();
+
+/** `lookup(ref)` (default: `gh`), with a failure cached. For reads that tolerate "unknown". */
+export function lookupPrMeta(ref: PrRef, lookup: PrLookup = askGh): PrMeta | { error: string } {
+  let failed = failedLookups.get(lookup);
+  if (!failed) failedLookups.set(lookup, failed = new Map());
+  const key = `${ref.owner.toLowerCase()}/${ref.repo.toLowerCase()}#${ref.number}`;
+  const hit = failed.get(key);
+  if (hit && Date.now() - hit.at < META_TTL_MS) return { error: hit.error };
+  const got = lookup(ref);
+  if ("error" in got) failed.set(key, { at: Date.now(), error: got.error });
+  else failed.delete(key);
+  return got;
+}
+
+/** How many open PRs the inbox lists. `listOpenPrs` asks for one more to know whether there ARE more. */
+export const OPEN_PR_CAP = 50;
+
 /** Open PRs for a repo, newest first — the "what's on my plate" list. */
-export function listOpenPrs(repoSlug: string): { prs: PrMeta[] } | { error: string } {
-  const r = gh(["pr", "list", "--repo", repoSlug, "--state", "open", "--limit", "50", "--json", PR_LIST_FIELDS]);
+export function listOpenPrs(repoSlug: string): { prs: PrMeta[]; truncated: boolean } | { error: string } {
+  const r = gh(["pr", "list", "--repo", repoSlug, "--state", "open", "--limit", String(OPEN_PR_CAP + 1), "--json", PR_LIST_FIELDS], undefined,
+    serveGhTimeout ? PAGE_GH_TIMEOUT_MS : undefined);
   if (!r.ok) return { error: `gh pr list failed: ${r.err || "unknown error"}` };
+  return parseOpenPrList(r.out);
+}
+
+/**
+ * `gh pr list` output → the inbox. Asked for `OPEN_PR_CAP + 1` rows, so a full extra row is
+ * how "showing the newest 50" is known rather than guessed: an "oldest first" over a capped
+ * list is the oldest of the newest, and the page has to say so.
+ */
+export function parseOpenPrList(out: string): { prs: PrMeta[]; truncated: boolean } | { error: string } {
   try {
-    const prs = JSON.parse(r.out).map((j: any) => ({
+    const all: PrMeta[] = JSON.parse(out).map((j: any) => ({
       number: j.number, url: j.url, title: j.title, author: j.author?.login ?? "?",
       baseRef: j.baseRefName, headRef: j.headRefName, baseSha: j.baseRefOid, headSha: j.headRefOid,
       draft: !!j.isDraft, state: j.state, createdAt: j.createdAt, updatedAt: j.updatedAt,
@@ -307,7 +361,7 @@ export function listOpenPrs(repoSlug: string): { prs: PrMeta[] } | { error: stri
       commits: 0, // not queried for lists — see PR_LIST_FIELDS
       source: "gh" as const,
     }));
-    return { prs };
+    return { prs: all.slice(0, OPEN_PR_CAP), truncated: all.length > OPEN_PR_CAP };
   } catch (e) { return { error: `could not parse gh output: ${(e as Error).message}` }; }
 }
 

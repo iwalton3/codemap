@@ -166,6 +166,10 @@ const refuseAt = (a: { at?: string }) => a.at
   ? { error: "this view is generated from the working tree's analyzer output and cannot answer at a commit yet; `at` is supported by context, search, get_node, get_anchor and check_stale" }
   : null;
 
+// A string arg the op will `.trim()`, as JSON may send a number. Absent stays absent:
+// `String(undefined)` is "undefined", which an op would read as a value.
+const str = (v: unknown): string | undefined => v == null ? undefined : String(v);
+
 // Build an object schema; `perUniverse` appends the optional universe selector.
 const obj = (
   properties: Record<string, unknown>,
@@ -1781,6 +1785,66 @@ const tools: Tool[] = [
     handler: (a, c) => shared.linkReviewOp(c.universe.path, a.pr, a.branch),
   },
   {
+    name: "mark_pr_reviewed",
+    description: "Record, for the team, that you reviewed a pull request (or a branch before its pull request exists) — call it at the END of every PR review, INCLUDING one that found nothing: \"reviewed, 0 findings\" is exactly what nobody can see otherwise. It records the commit reviewed, that an agent did it, and the open-finding count (counted for you). It reads stale on every surface once the pull request is pushed again, so re-run it after re-reviewing. `headSha` defaults to the head you were last shown for the pull request; pass it when you reviewed a specific commit. Needs a sidecar.",
+    inputSchema: obj({
+      pr: { type: "string", description: "Pull request number." },
+      branch: { type: "string", description: "Instead of `pr`: a branch whose pull request is not open yet. Its mark shows on the pull request once that opens." },
+      headSha: { type: "string", description: "The commit you reviewed. Defaults to the pull request's head as you were last shown it, or the branch's head." },
+      model: { type: "string", description: "Your model id, if you know it. Never guess." },
+    }),
+    mutates: true,
+    handler: async (a, c) => {
+      if (!!a.pr === !!a.branch) return { error: "pass exactly one of `pr` or `branch`" };
+      return shared.markReviewRan(c.universe.path, a.pr ? String(a.pr) : `branch:${a.branch}`, { headSha: str(a.headSha), model: a.model });
+    },
+  },
+  {
+    name: "pr_review_marks",
+    description: "Read who has marked a pull request (or a branch) reviewed, and at which commit: each reviewer's latest mark, person or agent, with the open-finding count it recorded. On a pull request, marks on the branches it was opened from count too. `stale` is true when the pull request has moved past the reviewed commit, judged against GitHub's answer, which can be up to a minute old, so a push in the last minute may not show yet; it is null when its head cannot be looked up now (no `gh`, or a branch) — never read null as current.",
+    inputSchema: obj({
+      pr: { type: "string", description: "Pull request number." },
+      branch: { type: "string", description: "Instead of `pr`: a branch (`feature/x`, or `origin/feature/x`)." },
+    }),
+    handler: async (a, c) => {
+      if (!!a.pr === !!a.branch) return { error: "pass exactly one of `pr` or `branch`" };
+      // No `head` argument on purpose: every head compared here comes from git or gh, so it is
+      // a lowercase full sha, and a caller-supplied one could read a stale mark as current.
+      return shared.prReviewMarks(c.universe.path, a.pr ? String(a.pr) : `branch:${a.branch}`);
+    },
+  },
+  {
+    name: "pr_links",
+    description: "Read the pull requests linked to one (`link_prs`): each partner with its title and state when `gh` can look it up, which must merge first (`order`: together, partner-first or this-first), and its review marks when its repository is a universe in this workspace.",
+    inputSchema: obj({
+      pr: { type: "string", description: "Pull request: a number in this universe's repository, owner/repo#N, or its GitHub URL." },
+    }, ["pr"]),
+    handler: (a, c) => shared.prLinks(c.universe.path, String(a.pr), { universes: c.ws.universes.map((u) => ({ id: u.id, path: u.path })) }),
+  },
+  {
+    name: "link_prs",
+    description: "Link two pull requests so each one's page shows the other, with its title, state and review marks. Two uses: a FE + BE pair that ships together (e.g. a React PR and the API PR it needs) — link them with no direction; and \"needs X before merge\", for a PR that must wait for another, on a different ticket too — pass `needs` naming the one that must merge first. Display only: nothing is blocked. One record for the whole workspace, so link once from either side. A pull request is a number (in this universe's repository), owner/repo#N, or its GitHub URL. Re-linking with a different `needs` replaces the direction; re-linking without a `needs` keeps it, so re-asserting a link never erases a merge order — pass `needs: \"together\"` to clear one.",
+    inputSchema: obj({
+      a: { type: "string", description: "One pull request." },
+      b: { type: "string", description: "The other, usually in another repository: owner/repo#N." },
+      needs: { type: "string", description: "Optional: the one of the two that must merge FIRST, or \"together\" to clear a direction. Omitted: a new link merges together, an existing one keeps its direction." },
+      model: { type: "string", description: "Your model id, if you know it. Never guess." },
+    }, ["a", "b"]),
+    mutates: true,
+    handler: (a, c) => shared.linkPrs(c.universe.path, a.a, a.b, { needs: str(a.needs), model: a.model }),
+  },
+  {
+    name: "unlink_prs",
+    description: "Remove a link between two pull requests (`link_prs`) that you judge wrong. Logged like any act, and a person can link them again from the PR page.",
+    inputSchema: obj({
+      a: { type: "string", description: "One pull request." },
+      b: { type: "string", description: "The other." },
+      model: { type: "string", description: "Your model id, if you know it. Never guess." },
+    }, ["a", "b"]),
+    mutates: true,
+    handler: (a, c) => shared.unlinkPrs(c.universe.path, a.a, a.b, { model: a.model }),
+  },
+  {
     name: "shared_findings",
     description: "Findings on the sidecar for a pull request — everyone's, not just yours. Read this before filing: a finding somebody has already raised and refuted does not need raising again.\n\nTwo different questions, and they are NOT the same list:\n  • `tier` — how settled each finding is. `unconfirmed` is the untriaged pile: filed, and nobody has weighed in. That is what \"what still needs triage\" means, and it is what you want when somebody asks for the ones not confirmed yet. Also `confirmed` (somebody stood behind it), `doubted` (refuted, withdrawn, or carrying a refuting verdict) and `settled` (closed).\n  • `queue:true` — what is waiting on a PERSON: promoted, confirmed by somebody, or with an outstanding request. An UNTRIAGED finding is waiting on nobody by that definition, so the queue deliberately does not contain it — triaging one is what PUTS it there.\n\n`tiers` on the answer counts all four whatever you filtered by, so the shape of the pull request is visible from any call. A finding a person's decision holds is marked `held` (which decision, and why), or `held: \"unknown\"` when the decisions log cannot be read.",
     inputSchema: obj({
@@ -1892,7 +1956,7 @@ const tools: Tool[] = [
       rationale: { type: "string", description: "What you checked — the commit that renamed it, or where the code went." },
     }, ["id", "kind", "rationale"]),
     mutates: true,
-    handler: (a, c) => ops.relocateOn(c.universe.path, String(a.id ?? ""), a.kind, String(a.rationale ?? ""), { to: a.to }),
+    handler: (a, c) => ops.relocateOn(c.universe.path, String(a.id ?? ""), a.kind, String(a.rationale ?? ""), { to: str(a.to) }),
   },
   {
     name: "shared_docs",

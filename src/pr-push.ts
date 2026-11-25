@@ -19,7 +19,7 @@ import { PUBLISHABLE, type Annotation, type Disposition } from "./schema.js";
 import { readAnnotations, writeAnnotations, readAnchorStore, readPushes, writePush, readOrphans } from "./store.js";
 import { readSnapshot } from "./snapshots.js";
 import { WORK_REF } from "./db.js";
-import { diffHunks, isAncestor } from "./git.js";
+import { diffHunks, isAncestor, ghBin } from "./git.js";
 import { prTriage, anchorSpans, fetchPrMeta, type PrMeta } from "./pr.js";
 import { LANE_POLICY } from "./lanes.js";
 import { sameBody, comparableHashes } from "./normalize.js";
@@ -794,7 +794,7 @@ export async function planPrPush(root: string, input: string, filter: PushFilter
 export type GhRunner = (args: string[], input?: string) => { ok: boolean; out: string; err: string };
 
 function gh(args: string[], input?: string): { ok: boolean; out: string; err: string } {
-  const r = spawnSync("gh", args, { encoding: "utf8", input, maxBuffer: 32 * 1024 * 1024, timeout: 120_000 });
+  const r = spawnSync(ghBin(), args, { encoding: "utf8", input, maxBuffer: 32 * 1024 * 1024, timeout: 120_000 });
   return { ok: r.status === 0, out: r.stdout ?? "", err: (r.stderr ?? "").trim() };
 }
 

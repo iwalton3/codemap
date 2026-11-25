@@ -626,10 +626,15 @@ export async function prCode(root: string, input: string, id: string) {
 }
 
 /** Open PRs for the universe's own origin remote — the inbox, without having to know the slug. */
-export function prsFor(root: string) {
+export async function prsFor(root: string) {
   const slug = originSlug(root);
   if (!slug) return { error: "this universe has no github origin remote" };
-  return listOpenPrs(`${slug.owner}/${slug.repo}`);
+  const list = listOpenPrs(`${slug.owner}/${slug.repo}`);
+  if ("error" in list) return list;
+  // Each row's review marks, stale against the head `gh` just returned: one projection read.
+  const { marksForPrs } = await import("../ops-shared.js");
+  const m = await marksForPrs(root, list.prs);
+  return { ...list, marks: m.byPr, scope: m.scope };
 }
 
 /** Open PRs for a repo slug (`owner/repo`) — the inbox. */

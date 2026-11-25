@@ -18,10 +18,11 @@ import { evalVersion } from "./doc-version.js";
 import { readCached, ensureMaterialized, scopeCurrency, type Projection } from "./materialize.js";
 import type { ScopeStatus, ScopeDiagnostic, LogEvent } from "./eventlog.js";
 import { scopesOnDisk } from "./eventlog.js";
-import { reviewLinksProjection, findingsProjection, docsProjection, notesProjection, walkthroughsProjection, triageProjection, docsByNode, projectionFor } from "./shared-projections.js";
+import { reviewsProjection, prLinksProjection, findingsProjection, docsProjection, notesProjection, walkthroughsProjection, triageProjection, docsByNode, projectionFor } from "./shared-projections.js";
 import { anchorIndex, derivationsOf, type AnchorIndex, resolveAnchor} from "./anchor-resolve.js";
-import { findingKeyScope, branchKey, branchOf, isBranchKey, isTopicKey, topicOf, normalizeBranch } from "./review-target.js";
-import { reviewScope, foldReviewLinks, linkReview } from "./shared-reviews.js";
+import { findingKeyScope, branchKey, branchOf, isBranchKey, isTopicKey, topicOf, normalizeBranch, normalizeFindingKey } from "./review-target.js";
+import { reviewScope, foldReviews, linkReview, markReview, markStale, reviewerKey, type ReviewMark } from "./shared-reviews.js";
+import { PR_LINKS_SCOPE, foldPrLinks, linkPrsEvent, unlinkPrsEvent, normalizePair, prId, isPrId, answersFor, type PrLink } from "./shared-pr-links.js";
 import { resolveSidecar, scopeFor, sidecarIdentity, inUniverse, checkSidecarBinding, universeKey, type SidecarConfig } from "./sidecar-config.js";
 import { onArrivals } from "./arrivals.js";
 import { deliveryNote } from "./delivery.js";
@@ -33,8 +34,8 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { ISO_DATE, parseAsOf, type BugWitness } from "./schema.js";
 import { witnessDrift, realDrift } from "./reviews.js";
-import { originSlug, headCommit, currentBranch, isAncestor, defaultBranch, revParse, trunkBase, hasObject, branchHead, trunkRef } from "./git.js";
-import { prIsMerged, prMergedAt, mergedAfter, landingOf, knownPrHead } from "./pr.js";
+import { originSlug, headCommit, currentBranch, isAncestor, defaultBranch, revParse, trunkBase, hasObject, branchHead, trunkRef, ORIGIN_SPELLING } from "./git.js";
+import { prIsMerged, prMergedAt, mergedAfter, landingOf, knownPrHead, prHeadForFinding, lookupPrMeta, parsePrRef, type PrLookup } from "./pr.js";
 import { fetchReviewThreads, type GhRunner } from "./pr-push.js";
 import { pullLinear } from "./sidecar.js";
 import { ensureSidecar, sync as sidecarSync, receive as sidecarReceive, readManifests, checkPeers, currentManifest, sidecarLineage, isSameSidecar } from "./sidecar.js";
@@ -313,6 +314,20 @@ async function materializeUniverse(root: string, cfg: SidecarConfig): Promise<Ma
     else if (!fresh) out.blocked.push({ scope: `decisions/${cfg.universe}`, reason: "rows are behind the log; the next sync will retry" });
   } catch (e: any) {
     out.blocked.push({ scope: `decisions/${cfg.universe}`, reason: `could not fold: ${e?.message ?? e}` });
+  }
+  // Links between pull requests, explicitly: a workspace scope, which the loop below skips
+  // as outside this universe.
+  if (existsSync(join(cfg.path, PR_LINKS_SCOPE))) {
+    out.scanned++;
+    try {
+      const { folded, fresh, status, diagnostic } = await ensureMaterialized(root, cfg.path, PR_LINKS_SCOPE, identity, foldPrLinks, prLinksProjection);
+      if (folded) out.folded++;
+      if (diagnostic) out.blocked.push({ scope: PR_LINKS_SCOPE, reason: diagnostic.detail });
+      else if (!fresh) out.blocked.push({ scope: PR_LINKS_SCOPE, reason: "rows are behind the log; the next sync will retry" });
+      else if (status !== "complete") out.blocked.push({ scope: PR_LINKS_SCOPE, reason: status });
+    } catch (e: any) {
+      out.blocked.push({ scope: PR_LINKS_SCOPE, reason: `could not fold: ${e?.message ?? e}` });
+    }
   }
   for (const scope of await scopesOnDisk(cfg.path)) {
     const which = projectionFor(scope);
@@ -1805,8 +1820,315 @@ export async function linkReviewOp(root: string, pr: number | string, branch: st
   if ("error" in b) return b;
   await ensureSidecar(b.cfg.path, b.actor);
   await linkReview(b.cfg.path, b.cfg.universe, b.actor, key, name);
-  await ensureMaterialized(root, b.cfg.path, reviewScope(b.cfg.universe), sidecarIdentity(b.cfg), foldReviewLinks, reviewLinksProjection);
-  return { ok: true, pr: key, branch: name };
+  const mz = await materializeAfter(root, b.cfg, reviewScope(b.cfg.universe), foldReviews, reviewsProjection);
+  return { ...mz, ok: true, pr: key, branch: name };
+}
+
+/**
+ * Fold `scope` after an append to it. The event is durable whatever happens here, so a failure
+ * is a warning on an `ok`, never a throw — `materializeFindings`' rule, for the writes that
+ * called `ensureMaterialized` bare. A new write site uses this, not the bare call.
+ */
+async function materializeAfter<T>(
+  root: string, cfg: SidecarConfig, scope: string, fold: (events: LogEvent[]) => T, proj: Projection<T>,
+): Promise<Record<string, never> | { materialized: false; warning: string }> {
+  try {
+    await ensureMaterialized(root, cfg.path, scope, sidecarIdentity(cfg), fold, proj);
+    return {};
+  } catch (e: any) {
+    return {
+      materialized: false,
+      warning: `the event is in the log, but this store could not materialize ${scope}: `
+        + `${e?.message ?? String(e)} — it will not appear in local reads until the next sync`,
+    };
+  }
+}
+
+/**
+ * A review mark's target in its one spelling, for the write and every read: a pull request
+ * number without leading zeros, or `branch:<name>` through `normalizeBranch` (so `origin/x`
+ * and `refs/heads/x` are `x`). `named` is an `origin/` spelling that was stripped, which
+ * `branchHead` needs to resolve origin's copy. A topic is refused: it is walked and signed, not marked.
+ */
+function reviewTargetKey(root: string, input: number | string): { key: string; named?: string } | { error: string } {
+  const s = String(input ?? "").trim().replace(/^#/, "");
+  const raw = branchOf(s);
+  if (raw !== null) {
+    const n = normalizeBranch(root, raw);
+    if ("error" in n) return n;
+    // Only when the stripping happened, as `report_defect` does: a local branch literally
+    // named `origin/x` normalizes to itself and has no `refs/remotes/origin/origin/x`.
+    const given = raw.trim().replace(/^refs\/heads\//, "");
+    return { key: branchKey(n.name), ...(given !== n.name && ORIGIN_SPELLING.test(given) ? { named: given } : {}) };
+  }
+  if (isTopicKey(s)) return { error: "a review topic is walked and signed, not marked — mark a pull request or a branch" };
+  if (/^\d+$/.test(s)) {
+    const k = s.replace(/^0+(?=\d)/, "");
+    return k === "0" ? { error: `"${input}" is not a pull request number` } : { key: k };
+  }
+  try { normalizeFindingKey(s); } catch (e) { return { error: (e as Error).message }; }
+  return { error: `"${input}" is not a pull request number or a branch` };
+}
+
+/**
+ * Record that a review ran on a pull request or branch, findings or not (plan
+ * 2026-11-24-pr-review-requests §2). The actor is resolved by the surface (`resolveActor`), so
+ * MCP records an agent and the web a person; the finding count is the target's OPEN findings
+ * now, counted here so a caller cannot assert it.
+ *
+ * `headSha` defaults to the head this process last showed for the pull request
+ * (`prHeadForFinding`), else what resolving it says — the code that was reviewed, not a head
+ * pushed while the review ran. A short sha is expanded locally; one that cannot be is refused,
+ * since an abbreviation never equals a head and the mark would read stale for ever.
+ */
+export async function markReviewRan(root: string, target: number | string, opts: { headSha?: string } & Via = {}) {
+  const t = reviewTargetKey(root, target);
+  if ("error" in t) return t;
+  const { key } = t;
+  // Before resolving the head, which for a pull request can fetch and snapshot.
+  if (!resolveSidecar(root)) return { error: NO_SIDECAR };
+  const b = bind(root, opts);
+  if ("error" in b) return b;
+  const branch = branchOf(key);
+  let head: string | null;
+  if (opts.headSha?.trim()) {
+    const given = opts.headSha.trim().toLowerCase();
+    const notACommit = { error: `"${opts.headSha}" is not a commit this clone has — pass the full sha that was reviewed` };
+    // A sha, never a ref: `main` would record whatever main is now. And a short one must
+    // expand to itself — `revParse` prefers a branch NAMED like a sha over the sha.
+    if (!/^[0-9a-f]{7,64}$/.test(given)) return notACommit;
+    head = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(given) ? given : revParse(root, given);
+    if (!head?.startsWith(given)) return notACommit;
+  } else if (branch !== null) {
+    head = branchHead(root, branch, t.named);
+    if (!head) return { error: `branch "${t.named ?? branch}" is not in this clone — pass headSha` };
+  } else {
+    const r = await prHeadForFinding(root, key);
+    if ("error" in r) return { error: `${r.error} — pass headSha` };
+    head = r.sha;
+  }
+  // Undisposed, as the backlog counts it: a finding filed as a bug has left (`:findingBacklog`).
+  const findings = (await readFindings(root, { pr: key })).findings.filter((f) => !isClosed(f.state) && !f.bug).length;
+  await ensureSidecar(b.cfg.path, b.actor);
+  await markReview(b.cfg.path, b.cfg.universe, b.actor, key, head, findings);
+  const mz = await materializeAfter(root, b.cfg, reviewScope(b.cfg.universe), foldReviews, reviewsProjection);
+  return { ...mz, ok: true, target: key, headSha: head, findings, agent: !!b.actor.via };
+}
+
+/** A mark as a surface shows it: who, agent or person, and stale against `head` (null = unknown). */
+export interface ShownMark {
+  target: string; headSha: string; findings: number; by: string; agent: boolean; model?: string; at: string;
+  stale: boolean | null;
+}
+const shown = (m: ReviewMark, head: string | null | undefined): ShownMark => ({
+  target: m.target, headSha: m.headSha, findings: m.findings, by: m.actor.principal, agent: !!m.actor.via,
+  ...(m.actor.via?.model ? { model: m.actor.via.model } : {}), at: m.at, stale: markStale(m, head),
+});
+
+/**
+ * Every mark on the record. `readCached`, like every other shared read: it folds a session's
+ * staged acts on top of the log, so a mark you just made shows before it syncs.
+ */
+async function allMarks(root: string): Promise<{ marks: ReviewMark[] } & ScopeStatus> {
+  const cfg = resolveSidecar(root);
+  // No sidecar is not a blocked one: a mark cannot exist without one.
+  if (!cfg) return { marks: [], status: "complete" };
+  const { value, ...status } = await readCached(root, cfg.path, reviewScope(cfg.universe), sidecarIdentity(cfg), foldReviews, reviewsProjection);
+  return { marks: value.marks, ...status };
+}
+
+/**
+ * Each reviewer's latest mark on pull request `pr`, its own and those on the branches it was
+ * opened from (`review_link`), so a review run before the pull request existed shows on it.
+ */
+function marksOn(root: string, marks: ReviewMark[], pr: number | string): ReviewMark[] {
+  const key = String(pr);
+  const targets = new Set([key, ...linkedBranches(root, key).map(branchKey)]);
+  const latest = new Map<string, ReviewMark>();
+  for (const m of marks) {
+    if (!targets.has(m.target)) continue;
+    const k = reviewerKey(m.actor);
+    // Fold order is log order, so the last one standing is the latest — across the pull
+    // request and its branch alike.
+    latest.delete(k);
+    latest.set(k, m);
+  }
+  return [...latest.values()];
+}
+
+/** Every mark on the record, keyed by target, for one read across a list (the hub). */
+function reviewMarksByTarget(all: ReviewMark[]): Map<string, ReviewMark[]> {
+  const out = new Map<string, ReviewMark[]>();
+  for (const m of all) {
+    const list = out.get(m.target);
+    if (list) list.push(m); else out.set(m.target, [m]);
+  }
+  return out;
+}
+
+/**
+ * The PR page's read: each reviewer's mark on `pr`, stale against the head now. `head` is the
+ * caller's when it has one (the page's own pull request); otherwise a lookup (`lookup`, `gh`
+ * outside tests; up to a minute old), else unknown. A branch has no head to ask for, so its
+ * marks read unknown.
+ */
+export async function prReviewMarks(
+  root: string, pr: number | string, opts: { head?: string | null; lookup?: PrLookup } = {},
+): Promise<{ marks: ShownMark[]; head: string | null; scope?: ReturnType<typeof nonAuthoritative> } | { error: string }> {
+  const t = reviewTargetKey(root, pr);
+  if ("error" in t) return t;
+  // `null` is an answer (the caller asked and nobody knew); only `undefined` means "go and ask".
+  const head = opts.head !== undefined ? opts.head : currentPrHead(root, t.key, opts.lookup);
+  const { marks, ...status } = await allMarks(root);
+  return { marks: marksOn(root, marks, t.key).map((m) => shown(m, head)), head, scope: nonAuthoritative(status) };
+}
+
+/**
+ * A pull request's head per GitHub, or null. It comes through `fetchPrMeta`'s cache, so it can
+ * be up to `META_TTL_MS` (60 s) behind a push, and a mark reads "current" for that long: accepted
+ * (owner, 2026-11-24-pr-review-requests-r2). Never the fetched `origin/pr/N`, which can be behind
+ * by any amount.
+ */
+function currentPrHead(root: string, pr: string, lookup?: PrLookup): string | null {
+  const slug = originSlug(root);
+  if (!slug || !/^\d+$/.test(pr)) return null;
+  const meta = lookupPrMeta({ ...slug, number: Number(pr) }, lookup);
+  return "error" in meta ? null : meta.headSha;
+}
+
+/** Marks for a page of pull requests whose heads the caller already holds (the inbox). One read. */
+export async function marksForPrs(root: string, prs: { number: number; headSha: string }[]) {
+  const byPr: Record<string, ShownMark[]> = {};
+  const { marks: all, ...status } = await allMarks(root);
+  for (const p of all.length ? prs : []) {
+    const marks = marksOn(root, all, p.number);
+    if (marks.length) byPr[String(p.number)] = marks.map((m) => shown(m, p.headSha));
+  }
+  return { byPr, scope: nonAuthoritative(status) };
+}
+
+// --- links between pull requests (plan 2026-11-24-pr-review-requests §3) -----------------
+
+/** `owner/repo#N` from a number (read against this universe's GitHub origin), `owner/repo#N`, or a URL. */
+function resolvePrId(root: string, input: unknown): string | { error: string } {
+  const slug = originSlug(root);
+  const ref = parsePrRef(String(input ?? "").trim(), slug ?? undefined);
+  // The door's own test, so anything it would refuse is an answer here rather than a throw.
+  const id = ref ? prId(ref.owner, ref.repo, ref.number) : null;
+  if (isPrId(id)) return id;
+  return { error: slug
+    ? `"${input}" is not a pull request — pass a number, owner/repo#N, or its GitHub URL`
+    : `"${input}" is not owner/repo#N, and this universe has no GitHub origin to read a bare number against` };
+}
+
+async function readPrLinksCached(root: string, cfg: SidecarConfig): Promise<{ links: PrLink[] } & ScopeStatus> {
+  const { value, ...status } = await readCached(root, cfg.path, PR_LINKS_SCOPE, sidecarIdentity(cfg), foldPrLinks, prLinksProjection);
+  return { links: value, ...status };
+}
+
+/**
+ * Link two pull requests that ship together, optionally saying which must merge first
+ * (`needs`: one of the two, or `"together"` to clear a direction). One workspace record, read
+ * from either side. Display only. With `needs` omitted an existing link keeps its direction
+ * (the fold's rule, `shared-pr-links.ts`), so re-linking writes nothing; so does re-linking
+ * with the direction it already has.
+ *
+ * `already` here, and `unlinkPrs`' "not linked", are decided from this clone's copy before the
+ * write reaches the remote. After a teammate's unlink this clone has not pulled, a re-link
+ * answers `already` and writes nothing, saying nothing more; an unlink of a link not yet pulled
+ * is refused, and its author is told. Accepted, because links are display only (owner,
+ * 2026-11-24-pr-review-requests-r2).
+ */
+export async function linkPrs(root: string, x: string, y: string, opts: { needs?: string } & Via = {}) {
+  const a = resolvePrId(root, x), b = resolvePrId(root, y);
+  if (typeof a !== "string") return a;
+  if (typeof b !== "string") return b;
+  if (a === b) return { error: `${a} cannot be linked to itself` };
+  const asked = opts.needs?.trim();
+  let needsFirst: string | undefined;
+  if (asked && asked !== "together") {
+    const n = resolvePrId(root, asked);
+    if (typeof n !== "string") return n;
+    if (n !== a && n !== b) return { error: `\`needs\` names the one of the two that must merge first — ${n} is neither ${a} nor ${b}` };
+    needsFirst = n;
+  }
+  const pair = normalizePair(a, b, needsFirst);
+  const binding = bind(root, opts);
+  if ("error" in binding) return binding;
+  await ensureSidecar(binding.cfg.path, binding.actor);
+  const now = (await readPrLinksCached(root, binding.cfg)).links.find((l) => l.a === pair.a && l.b === pair.b);
+  if (now && (!asked || now.needs === pair.needs)) {
+    return { ok: true, a: pair.a, b: pair.b, needsFirst: now.needs ? now[now.needs] : null, already: true };
+  }
+  await linkPrsEvent(binding.cfg.path, binding.actor, { ...pair, ...(asked === "together" ? { needs: "together" as const } : {}) });
+  const mz = await materializeAfter(root, binding.cfg, PR_LINKS_SCOPE, foldPrLinks, prLinksProjection);
+  // Omitted keeps a direction this clone may not have seen until the write replayed on the tip.
+  let first = needsFirst ?? null;
+  if (!asked && !("materialized" in mz)) {
+    const l = (await readPrLinksCached(root, binding.cfg)).links.find((x) => x.a === pair.a && x.b === pair.b);
+    first = l?.needs ? l[l.needs] : null;
+  }
+  return { ...mz, ok: true, a: pair.a, b: pair.b, needsFirst: first };
+}
+
+/** Undo a link. An agent may too: a display-only link carries no authority (plan §3, L8). */
+export async function unlinkPrs(root: string, x: string, y: string, opts: Via = {}) {
+  const a = resolvePrId(root, x), b = resolvePrId(root, y);
+  if (typeof a !== "string") return a;
+  if (typeof b !== "string") return b;
+  const pair = normalizePair(a, b);
+  const binding = bind(root, opts);
+  if ("error" in binding) return binding;
+  if (!(await readPrLinksCached(root, binding.cfg)).links.some((l) => l.a === pair.a && l.b === pair.b)) return { error: `${pair.a} and ${pair.b} are not linked` };
+  const ev = await unlinkPrsEvent(binding.cfg.path, binding.actor, pair);
+  if ("error" in ev) return ev;
+  const mz = await materializeAfter(root, binding.cfg, PR_LINKS_SCOPE, foldPrLinks, prLinksProjection);
+  return { ...mz, ok: true, a: pair.a, b: pair.b, unlinked: true };
+}
+
+/** A number cannot reach `prReviewMarks`' error arm; this says so once rather than casting. */
+const marksIn = (r: Awaited<ReturnType<typeof prReviewMarks>>) => ("error" in r ? { marks: [], scope: undefined } : r);
+
+/**
+ * The pull requests linked to `pr`, each with its title and state (or `unresolved` when `gh`
+ * cannot look it up — the link is still shown), which must merge first, and its review marks
+ * when its repository is a universe in this workspace (`universes`); otherwise it says it
+ * cannot know. `lookup` is `gh` outside tests; a failed one is cached (`lookupPrMeta`).
+ */
+export async function prLinks(root: string, pr: string, opts: { universes?: { id: string; path: string }[]; lookup?: PrLookup } = {}) {
+  const self = resolvePrId(root, pr);
+  if (typeof self !== "string") return self;
+  const cfg = resolveSidecar(root);
+  if (!cfg) return { pr: self, links: [], shared: false as const };
+  const links = [];
+  const { links: all, ...status } = await readPrLinksCached(root, cfg);
+  for (const l of all) {
+    if (l.a !== self && l.b !== self) continue;
+    const partner = l.a === self ? l.b : l.a;
+    const [repoPart, num] = partner.split("#") as [string, string];
+    const [owner, repo] = repoPart.split("/") as [string, string];
+    const meta = lookupPrMeta({ owner, repo, number: Number(num) }, opts.lookup);
+    const found = "error" in meta ? null : meta;
+    const sibling = (opts.universes ?? []).find((u) => {
+      const s = originSlug(u.path);
+      return !!s && prId(s.owner, s.repo, Number(num)) === partner;
+    });
+    const theirs = sibling ? marksIn(await prReviewMarks(sibling.path, Number(num), { head: found?.headSha ?? null })) : null;
+    links.push({
+      pr: partner, number: Number(num),
+      /** "together", or which side must merge first. */
+      order: !l.needs ? "together" as const : l[l.needs] === partner ? "partner-first" as const : "this-first" as const,
+      universe: sibling?.id ?? null,
+      unresolved: !found,
+      title: found?.title ?? null, state: found?.state ?? null, draft: found?.draft ?? false, url: found?.url ?? null,
+      lookupError: found ? null : (meta as { error: string }).error,
+      marks: theirs?.marks ?? null,
+      marksScope: theirs?.scope,
+      marksNote: sibling ? null : "review status unknown: not in this workspace",
+      by: l.by.principal, agent: !!l.by.via, at: l.at,
+    });
+  }
+  return { pr: self, links, shared: true as const, scope: nonAuthoritative(status) };
 }
 
 /**
@@ -2980,7 +3302,7 @@ export async function sharedHub(root: string) {
   // the status the last fold reached, and materialization writes it — so this is a
   // table scan rather than a walk over every event byte in the sidecar on every page
   // load. A scope with no row has never been folded here, which is not blocked.
-  const blocked = (await readBlockedScopes(root)).filter((b) => inUniverse(b.scope, cfg.universe));
+  const blocked = (await readBlockedScopes(root)).filter((b) => answersFor(b.scope, cfg.universe));
 
   // Every pull request that has findings, from the canonical table. The hub had no
   // per-PR index at all, so there was no navigational path from here to a pull
@@ -2989,7 +3311,24 @@ export async function sharedHub(root: string) {
   // One grouped query rather than a fold per scope: the table is the projection, it
   // holds local rows as well as the team's, and a hub that listed only the scopes on
   // disk would miss a finding filed on a machine with no sidecar.
-  const prs = (await findingCountsByPr(root))
+  // And every target somebody marked reviewed, findings or not: "reviewed, nothing found" is
+  // the row this list could not show while it was built from findings alone.
+  //
+  // A pull request's row counts what its page shows (owner, round 2026-11-24-pr-review-requests-r1
+  // C2: "Roll marks onto PR row"): each reviewer's latest mark across it and the branches it was
+  // opened from, so a branch mark gives a PR with no findings a row. The branch's own row keeps
+  // its count; findings stay one row per key.
+  const { marks: all } = await allMarks(root);
+  const marks = reviewMarksByTarget(all);
+  const counted = await findingCountsByPr(root);
+  const addRow = (key: string) => { if (!counted.some((c) => c.pr === key)) counted.push({ pr: key, total: 0, waiting: 0, unshared: 0 }); };
+  for (const key of marks.keys()) {
+    addRow(key);
+    const branch = branchOf(key);
+    if (branch !== null) for (const pr of prsLinkedTo(root, branch)) addRow(pr);
+  }
+  const prs = counted
+    .map((p) => ({ ...p, marks: /^\d+$/.test(p.pr) ? marksOn(root, all, p.pr).length : marks.get(p.pr)?.length ?? 0 }))
     // Newest first where the key is a number, which is what a pull request key is;
     // anything else sorts after rather than being dropped.
     .sort((a, b) => (Number(b.pr) || -1) - (Number(a.pr) || -1) || a.pr.localeCompare(b.pr))

@@ -15,7 +15,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { changedFilesBetween, readBlobs, hasObject, prBaseCommit } from "./git.js";
+import { changedFilesBetween, readBlobs, hasObject, prBaseCommit, ghBin } from "./git.js";
 import { indexBlob } from "./repo.js";
 import { loadLanes, LANE_POLICY } from "./lanes.js";
 import { markReviewedBatch, reviewStatesFor } from "./reviews.js";
@@ -24,7 +24,7 @@ import { withLock } from "./lock.js";
 import { sameBody } from "./normalize.js";
 
 function gh(args: string[]): { ok: boolean; out: string; err: string } {
-  const r = spawnSync("gh", args, { encoding: "utf8", maxBuffer: 1 << 28, timeout: 120_000 });
+  const r = spawnSync(ghBin(), args, { encoding: "utf8", maxBuffer: 1 << 28, timeout: 120_000 });
   return { ok: r.status === 0, out: r.stdout ?? "", err: (r.stderr ?? "").trim() };
 }
 

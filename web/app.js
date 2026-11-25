@@ -1,5 +1,6 @@
 import { mountQuestionnairePopup } from './questionnaire-popup.js';
 import { repairPresentation } from './repair-presentation.js';
+import { PR_ORDERS, orderPrs, loadPrOrder, savePrOrder } from './pr-order.js';
 /**
  * codemap web UI — router-driven pages over the JSON API (src/serve.ts).
  * Read-only exploration; documenting happens through the agent/MCP.
@@ -37,7 +38,7 @@ import {
 
 import {
   errText, hitTarget, apiPost, api, loaded, taskError, isErr, pageShell, nav, go, href, setRouter, postSeen,
-  copyIdButton, heldMark, jumpTarget, worthResolving, goReplace, sharedUrl, reviewLabel,
+  copyIdButton, heldMark, jumpTarget, worthResolving, goReplace, sharedUrl, reviewLabel, blockedBanner,
 } from './core.js';
 
 /**
@@ -48,6 +49,8 @@ import {
  * @typedef {import('./core.js').ApiMap} ApiMap
  */
 const dashUrl = (u) => `/u/${u}/`;
+/** `window.localStorage` itself throws when site data is blocked, before any getItem. */
+const storageOrNull = () => { try { return window.localStorage; } catch { return null; } };
 const treeUrl = (u, prefix) => `/u/${u}/tree/` + (prefix ? prefix + '/' : '');
 const goTree = (u, prefix) => go(treeUrl(u, prefix));
 const nodeUrl = (u, id) => `/u/${u}/node/${id}/`;
@@ -469,6 +472,18 @@ const viewMenu = (label, links, uni, u) => {
 // unknown-yet (nav still loading) hides it so a link can't flash and vanish, while
 // a payload with no `views` at all shows everything rather than hiding the UI.
 const viewEnabled = (uni, gate) => !gate || (!!uni && (!uni.views || !!uni.views[gate]));
+/**
+ * Where "go to this universe" goes: the PR inbox when it has a GitHub origin, else the
+ * dashboard. Stricter than `viewEnabled` on purpose — a universe with no `views` yet
+ * (not initialized) has nothing to show in an inbox. `/u/:u/` stays the dashboard, linked from
+ * the inbox's crumbs rather than the header, which overflows at 1000px with one more link.
+ * @param {string|{id: string, views?: Record<string, boolean>}} uni
+ */
+const homeUrl = (uni) => {
+  const id = typeof uni === 'string' ? uni : uni.id;
+  const o = typeof uni === 'string' ? nav.state.universes.find(x => x.id === uni) : uni;
+  return o && o.views && o.views.prs ? prsUrl(id) : dashUrl(id);
+};
 
 /** The universe the header's links point at — current, else the first known one. */
 const headerUniverse = (n) => n.current || (n.universes[0] && n.universes[0].id) || '';
@@ -566,7 +581,7 @@ class CodemapHeader extends Component {
     const cur = n.universes.find(x => x.id === n.current) || n.universes[0];
     return html`<header>
       <a class="brand" href="${href('/')}">codemap</a>
-      <div class="uni">${each(n.universes, u => html`<a class="${u.id === n.current ? 'active' : ''}" href="${href(dashUrl(u.id))}">${u.id}<span class="n">${u.anchors ?? '–'}</span></a>`)}</div>
+      <div class="uni">${each(n.universes, u => html`<a class="${u.id === n.current ? 'active' : ''}" href="${href(homeUrl(u))}">${u.id}<span class="n">${u.anchors ?? '–'}</span></a>`)}</div>
       ${each(VIEW_LINKS.filter(l => viewEnabled(cur, l[2])), l => html`<a class="viewlink" href="${href(l[1](headerUniverse(n)))}">${l[0]}</a>`, l => l[0])}
       ${viewMenu('graph', GRAPH_LINKS, cur, headerUniverse(n))}
       ${viewMenu('standard', STANDARD_LINKS, cur, headerUniverse(n))}
@@ -647,7 +662,7 @@ class HomePage extends Component {
   async mounted() {
     await nav.load();
     const p = nav.state.universes.find(u => u.primary) || nav.state.universes[0];
-    if (p) go(dashUrl(p.id));
+    if (p) go(homeUrl(p));
   }
   template() { return html`<main><div class="loading">loading…</div></main>`; }
 }
@@ -1276,7 +1291,7 @@ class SearchPage extends Component {
     const u = g.universe;
     const hits = (g.nodes?.length || 0) + (g.anchors?.length || 0) + (g.bugs?.length || 0) + (g.findings?.length || 0);
     return html`<div class="detail" style="margin-bottom:12px">
-      <div class="dch"><a class="uref" href="${href(dashUrl(u))}">${u}</a> <span class="dim">· ${hits} hit${hits === 1 ? '' : 's'}</span></div>
+      <div class="dch"><a class="uref" href="${href(homeUrl(u))}">${u}</a> <span class="dim">· ${hits} hit${hits === 1 ? '' : 's'}</span></div>
       ${when(g.nodes && g.nodes.length, () => html`<div class="sec">nodes</div><div class="chips">${each(g.nodes, n => html`<a class="chip" href="${href(nodeUrl(u, n.id))}">${n.title || n.id}</a>`, n => n.id)}</div>`)}
       ${when(g.anchors && g.anchors.length, () => html`<div class="sec">anchors</div><div class="rows">${each(g.anchors, a => html`<a class="sym" href="${href(anchorUrl(u, a.id))}"><span class="k">${a.kind}</span><span>${a.symbol}</span><span class="muted">${a.file}</span></a>`, a => a.id)}</div>`)}
       ${when(g.bugs && g.bugs.length, () => html`<div class="sec">bugs</div><div class="rows">${each(g.bugs, b => html`<a class="sym ${b.closed ? 'shut' : ''}" href="${href(bugsUrl(u), { bug: b.id, state: 'all' })}"><span class="k">${b.state}</span><span>${b.title}${when(b.backlogged, () => html` <span class="pill" title="${b.backlogged.reason}">backlogged until ${b.backlogged.until}</span>`)}</span><span class="muted">${b.id}</span></a>`, b => b.id)}</div>`)}
@@ -1305,7 +1320,7 @@ class SearchPage extends Component {
   template() {
     const u = this.props.params.universe, groups = this.state.groups, multi = (this.stores.nav.universes || []).length > 1;
     return html`<main>
-      <div class="crumbs"><a href="${href(dashUrl(u))}">${u}</a> <span class="sep">/</span> search: ${this.props.query.q || ''}</div>
+      <div class="crumbs"><a href="${href(homeUrl(u))}">${u}</a> <span class="sep">/</span> search: ${this.props.query.q || ''}</div>
       ${when(multi, () => html`<div class="dtoggle"><span class="dim">scope</span>
         <button class="${this.scope() === 'all' ? 'on' : ''}" on-click="${() => this.setScope('all')}">all universes</button>
         <button class="${this.scope() === 'one' ? 'on' : ''}" on-click="${() => this.setScope('one')}">${u} only</button>
@@ -2591,12 +2606,13 @@ class SharedHubPage extends Component {
         </div>
 
         ${when(!!(ok.prs && ok.prs.length), () => html`
-          <div class="hubsec">reviews with findings</div>
+          <div class="hubsec">reviews</div>
           ${each(ok.prs, p => html`<a class="hubpr" href="${href(sharedUrl(u, p.pr))}">
             <b>${reviewLabel(p.pr)}</b>
             ${when('branch' in p, () => html`<span class="dim">${'linkedPrs' in p && p.linkedPrs.length
               ? `→ ${p.linkedPrs.map(n => `PR ${n}`).join(', ')}` : 'no pull request yet'}</span>`)}
             <span class="dim">${p.total} finding${p.total === 1 ? '' : 's'}</span>
+            ${when(!!p.marks, () => html`<span class="dim hubmarks" title="reviewers who marked this reviewed — open it for the commit and whether it is stale">reviewed ×${p.marks}</span>`)}
             ${when(!!p.waiting, () => html`<span class="warn">${p.waiting} waiting on a person</span>`)}
             ${when(!!p.unshared, () => html`<span class="dim" title="filed here and not sent to the team">${p.unshared} not shared</span>`)}
             <span class="hubgo">›</span>
@@ -2985,6 +3001,23 @@ const PR_WALK_TIPS = {
   missing: (id) => `a symbol this walkthrough cites is no longer in the pull request (${id})`,
 };
 
+/**
+ * One "a review ran" mark: at which commit, agent or person, how many open findings, and
+ * whether the pull request has moved since. `stale` is three-valued — null means nothing could
+ * say what the head is now, which must not read as current.
+ * @param {{ target: string, headSha: string, findings: number, by: string, agent: boolean, model?: string, at: string, stale: boolean|null }} m
+ * @param {{ short?: boolean }} [o]
+ */
+const reviewMarkEl = (m, o = {}) => {
+  const who = m.agent ? `agent${m.model ? ' (' + m.model + ')' : ''} for ${m.by}` : m.by;
+  const state = m.stale === true ? 'stale' : m.stale === null ? 'unknown' : 'current';
+  const tip = `reviewed at ${m.headSha} by ${who} on ${m.at.slice(0, 10)}`
+    + (m.target.startsWith('branch:') ? `, on ${m.target.slice(7)} before the pull request` : '')
+    + (m.stale === true ? ' — the pull request has been pushed since' : m.stale === null ? ' — the current head is unknown here' : '');
+  if (o.short) return html`<span class="prbadge rmark rmark-${state}" title="${tip}">${m.stale === true ? 'review stale' : 'reviewed'}${m.agent ? ' · agent' : ''}</span>`;
+  return html`<span class="rmark rmark-${state}" title="${tip}">reviewed at <code>${m.headSha.slice(0, 7)}</code> by ${m.agent ? 'agent' : 'person'} <span class="dim">(${m.by})</span> · ${m.findings} open finding${m.findings === 1 ? '' : 's'}${m.stale === true ? html` · <b>stale</b>` : m.stale === null ? html` · <span class="dim">head unknown</span>` : ''}</span>`;
+};
+
 /** @extends {Component<PageProps, PrStoryState>} */
 class PrStoryPage extends Component {
   static props = { params: {}, query: {} };
@@ -3053,6 +3086,17 @@ class PrStoryPage extends Component {
    *   showElsewhere: boolean,
    *   sharedBusy: boolean,
    *   sharedNote: string | null,
+   *   marks: Exclude<ApiMap['/api/pr/marks'], { error: string }>['marks'] | null,
+   *   marksScope: Exclude<ApiMap['/api/pr/marks'], { error: string }>['scope'] | null,
+   *   marksErr: string | null,
+   *   linksErr: string | null,
+   *   sharedErr: string | null,
+   *   offStoryErr: string | null,
+   *   markBusy: boolean,
+   *   links: ApiMap['/api/pr/links'] | null,
+   *   linkOther: string,
+   *   linkNeeds: string,
+   *   linkBusy: boolean,
    * }} PrStoryState
    *
    * @returns {PrStoryState}
@@ -3075,6 +3119,10 @@ class PrStoryPage extends Component {
       // Other reviews' held-back findings are collapsed by default; this opens them.
       showElsewhere: false,
       sharedBusy: false, sharedNote: null,
+      marks: null, marksScope: null, markBusy: false,
+      links: null, linkOther: '', linkNeeds: '', linkBusy: false,
+      // Why each read failed, so a failure renders as one and not as "none" (round r1, C6).
+      marksErr: null, linksErr: null, sharedErr: null, offStoryErr: null,
     };
   }
   constructor(props) { super(props); this.state = PrStoryPage.blank(); }
@@ -3096,8 +3144,110 @@ class PrStoryPage extends Component {
     // reopened. Refresh whatever is open alongside it.
     await this.refreshOpenCode();
     await this.loadShared();
+    await this.loadMarks();
+    await this.loadLinks();
     if (this.state.offStory) await this.loadOffStory();
   });
+
+  /** Who has marked this pull request reviewed, stale against the head this page shows. */
+  async loadMarks() {
+    const st = this.state.story;
+    const got = await api('/api/pr/marks', { u: this.props.params.universe, pr: this.props.params.pr, head: st ? st.refs.head : '' })
+      .catch((e) => ({ error: e.message }));
+    this.state.marksErr = isErr(got) ? got.error : null;
+    this.state.marks = isErr(got) ? null : got.marks;
+    this.state.marksScope = isErr(got) ? null : got.scope ?? null;
+  }
+
+  /** Pull requests linked to this one (one workspace record, read from either side). */
+  async loadLinks() {
+    // An `{error}` ANSWER (no GitHub origin) renders as itself; only a failed read is `linksErr`.
+    const got = await api('/api/pr/links', { u: this.props.params.universe, pr: this.props.params.pr }).catch((e) => ({ thrown: e.message }));
+    this.state.linksErr = 'thrown' in got ? got.thrown : null;
+    this.state.links = 'thrown' in got ? null : got;
+  }
+
+  /**
+   * Link, or relink with a new direction. `linkNeeds` is '' (keep the pair's direction, or none
+   * for a new link: no `needs` is sent), 'together' (clear it), or 'this'/'that' (which merges first).
+   */
+  async linkPr() {
+    const d = this.state.links, other = this.state.linkOther.trim();
+    if (!d || isErr(d) || !other) return;
+    this.state.linkBusy = true;
+    try {
+      const pick = this.state.linkNeeds;
+      const needs = pick === 'this' ? d.pr : pick === 'that' ? other : pick === 'together' ? 'together' : undefined;
+      const r = await postSeen('/api/shared/link_prs', { u: this.props.params.universe, a: d.pr, b: other, needs });
+      if (r && !r.error) { this.state.linkOther = ''; this.state.linkNeeds = ''; }
+      await this.loadLinks();
+    } finally { this.state.linkBusy = false; }
+  }
+
+  /** @param {string} partner */
+  async unlinkPr(partner) {
+    const d = this.state.links;
+    if (!d || isErr(d)) return;
+    this.state.linkBusy = true;
+    try {
+      await postSeen('/api/shared/unlink_prs', { u: this.props.params.universe, a: d.pr, b: partner });
+      await this.loadLinks();
+    } finally { this.state.linkBusy = false; }
+  }
+
+  /** The "Linked PRs" box: partner, title, state, merge order, and its review marks. */
+  linksEl() {
+    const d = this.state.links;
+    if (this.state.linksErr) return html`<div class="prlinks warn fs">linked pull requests could not be read: ${this.state.linksErr}</div>`;
+    if (!d) return html``;
+    // A universe without a GitHub origin has no owner/repo#N to link by: say so, not nothing.
+    if (isErr(d)) return html`<div class="prlinks dim fs">linked pull requests: ${d.error}</div>`;
+    if (!d.shared) return html``;
+    return html`<div class="prlinks">
+      <div class="prlinks-head">linked pull requests <span class="dim">· display only, nothing is blocked</span></div>
+      ${blockedBanner(d.scope)}
+      ${when(!d.links.length && !d.scope, () => html`<div class="dim fs">none — link the pull request this one ships with, or one it must wait for.</div>`)}
+      ${each(d.links, l => html`<div class="prlink">
+        ${l.universe
+          ? html`<a class="prlink-pr" href="${href(prUrl(l.universe, String(l.number)))}">${l.pr}</a>`
+          : l.url ? html`<a class="prlink-pr" href="${l.url}" target="_blank" rel="noreferrer">${l.pr} ↗</a>` : html`<span class="prlink-pr">${l.pr}</span>`}
+        ${l.unresolved
+          ? html`<span class="dim" title="${l.lookupError || ''}">could not be looked up</span>`
+          : html`<span class="prtitle">${l.title}</span> <span class="prbadge">${(l.state || '').toLowerCase()}${l.draft ? ' · draft' : ''}</span>`}
+        ${l.order === 'partner-first' ? html`<span class="warn prlink-order">needs ${l.pr} merged first</span>`
+          : l.order === 'this-first' ? html`<span class="dim prlink-order">${l.pr} needs this merged first</span>`
+          : html`<span class="dim prlink-order">merges together</span>`}
+        ${l.marks
+          ? html`${each(l.marks, m => reviewMarkEl(m, { short: true }), m => m.by + (m.agent ? '/agent' : ''))}${l.marksScope
+            ? html`<span class="dim" title="${l.marksScope.diagnostic?.detail ?? 'its review marks are blocked'}">review status not authoritative</span>`
+            : when(!l.marks.length, () => html`<span class="dim">not reviewed</span>`)}`
+          : html`<span class="dim">${l.marksNote}</span>`}
+        <button class="prlink-unlink" disabled="${this.state.linkBusy}" title="remove this link for the whole team" on-click="${() => this.unlinkPr(l.pr)}">unlink</button>
+      </div>`, l => l.pr)}
+      <div class="prlink-form">
+        <input class="prlink-other" placeholder="owner/repo#N, or a number in this repository" value="${this.state.linkOther}"
+          on-input="${(e) => { this.state.linkOther = e.target.value; }}">
+        <select class="prlink-needs" on-change="${(e) => { this.state.linkNeeds = e.target.value; }}">
+          <option value="" selected="${this.state.linkNeeds === ''}">keep as is</option>
+          <option value="together" selected="${this.state.linkNeeds === 'together'}">merge together</option>
+          <option value="that" selected="${this.state.linkNeeds === 'that'}">it must merge first</option>
+          <option value="this" selected="${this.state.linkNeeds === 'this'}">this must merge first</option>
+        </select>
+        <button class="prlink-add" disabled="${this.state.linkBusy || !this.state.linkOther.trim()}" on-click="${() => this.linkPr()}">link</button>
+      </div>
+    </div>`;
+  }
+
+  /** A person's "I reviewed this", at the head this page is showing — not whatever was pushed since. */
+  async markReviewed() {
+    const st = this.state.story;
+    if (!st) return;
+    this.state.markBusy = true;
+    try {
+      await postSeen('/api/shared/mark_reviewed', { u: this.props.params.universe, pr: this.props.params.pr, headSha: st.refs.head });
+      await this.loadMarks();
+    } finally { this.state.markBusy = false; }
+  }
 
   /**
    * The team's findings for this pull request, from the canonical table.
@@ -3110,7 +3260,8 @@ class PrStoryPage extends Component {
    * shared page, and a second copy of that surface is one more thing to keep in step.
    */
   async loadShared() {
-    const team = await api('/api/shared', { u: this.props.params.universe, pr: this.props.params.pr }).catch(() => null);
+    const team = await api('/api/shared', { u: this.props.params.universe, pr: this.props.params.pr }).catch((e) => ({ error: e.message }));
+    this.state.sharedErr = isErr(team) ? team.error : null;
     this.state.shared = isErr(team) ? null : team;
   }
 
@@ -3586,7 +3737,7 @@ class PrStoryPage extends Component {
   /** Opening the list also loads the findings the story cannot show. */
   async toggleFindings() {
     this.state.showFindings = !this.state.showFindings;
-    if (!this.state.showFindings || this.state.offStory) return;
+    if (!this.state.showFindings || (this.state.offStory && !this.state.offStoryErr)) return;
     await this.loadOffStory();
   }
 
@@ -3599,7 +3750,8 @@ class PrStoryPage extends Component {
     // `null` on failure rather than a stub: a `{ findings: [] }` of our own is a
     // different shape from the real reply, and reading rows off that union is what
     // made every row here untyped.
-    const got = await api('/api/pr/findings', { u: this.props.params.universe, pr: this.props.params.pr }).catch(() => null);
+    const got = await api('/api/pr/findings', { u: this.props.params.universe, pr: this.props.params.pr }).catch((e) => ({ error: e.message }));
+    this.state.offStoryErr = isErr(got) ? got.error : null;
     this.state.offStory = isErr(got) ? null : got;
   }
 
@@ -3666,7 +3818,16 @@ class PrStoryPage extends Component {
     // with ten shared findings and no local ones rendered "No findings raised on this
     // pull request yet" over the top of them, which is the sentence this whole change
     // exists to stop being printed.
-    if (!all.length && !off.length && !team.length) return html`<div class="prfindings dim">No findings raised on this pull request yet.${when(stray, strayEl)}</div>`;
+    const failed = [
+      this.state.sharedErr && `the team's findings could not be read: ${this.state.sharedErr}`,
+      this.state.offStoryErr && `findings off this pull request's code could not be read: ${this.state.offStoryErr}`,
+    ].filter(Boolean);
+    const failedEl = () => html`${each(failed, (m) => html`<div class="warn">${m}</div>`, (m) => m)}`;
+    if (!all.length && !off.length && !team.length) {
+      return failed.length
+        ? html`<div class="prfindings">${failedEl()}${when(stray, strayEl)}</div>`
+        : html`<div class="prfindings dim">No findings raised on this pull request yet.${when(stray, strayEl)}</div>`;
+    }
     const live = all.filter(e => !e.f.resolved && !e.f.withdrawn && !e.f.postedRef);
     const elected = live.filter(e => !isAgentFinding(e.f) || e.f.escalated);
     // An orphan you resolve or withdraw leaves the orphan group by the same route an
@@ -3688,6 +3849,7 @@ class PrStoryPage extends Component {
     const groups = allGroups.filter(g => g[1].length);
     const picked = [...(this.state.pick || [])];
     return html`<div class="prfindings">
+      ${failedEl()}
       ${when(!!team.length, () => html`<div class="prfgroup">
         <div class="prfgh">the team's, on the sidecar <b>${team.length}</b>
           <a href="#/u/${u}/shared/${this.props.params.pr}/">open shared review ›</a></div>
@@ -4028,6 +4190,16 @@ class PrStoryPage extends Component {
         <h2>#${st.pr.number} ${st.pr.title}</h2>
         <div class="dim">${st.pr.author} · ${st.pr.headRef} → ${st.pr.baseRef} ·
           <a href="${st.pr.url}" target="_blank" rel="noreferrer">open on GitHub ↗</a></div>
+        <div class="prmarks">
+          ${each(this.state.marks || [], m => reviewMarkEl(m), m => m.by + (m.agent ? '/agent' : ''))}
+          ${this.state.marksErr
+            ? html`<span class="warn">review marks could not be read: ${this.state.marksErr}</span>`
+            : when(!(this.state.marks || []).length && !this.state.marksScope, () => html`<span class="dim">no review marked yet</span>`)}
+          ${when(!!(this.stores.nav.universes.find(x => x.id === u) || {}).sidecar, () => html`<button class="markrev" disabled="${this.state.markBusy}"
+            title="record for the team that you reviewed this pull request at ${st.refs.head.slice(0, 7)}, findings or not. It reads stale once somebody pushes."
+            on-click="${() => this.markReviewed()}">${this.state.markBusy ? 'marking…' : 'mark reviewed'}</button>`)}
+        </div>
+        ${blockedBanner(this.state.marksScope)}
         ${when(!!(this.stores.nav.universes.find(x => x.id === u) || {}).sidecar, () => html`<div class="bactions">
           <button disabled="${this.state.sharedBusy}"
             title="send your findings on this pull request to the team's sidecar and receive theirs, then re-read this page. Nothing goes to GitHub — that is the push panel."
@@ -4065,6 +4237,7 @@ class PrStoryPage extends Component {
           <button on-click="${() => this.openPush('viewed')}" title="tick the per-file viewed boxes on GitHub for files you have fully signed off here, so both tools agree about what has been read.">push viewed state to GitHub</button>
           <button on-click="${() => this.openResolveSync()}" title="compare which of your posted findings are settled here against which conversations are resolved on the pull request — for when the submitter fixed it and left the comment open.">sync resolved state</button>
         </div>
+        ${this.linksEl()}
         ${this.findingsPanelEl(u)}
         ${this.pushPanelEl()}
         ${this.resolveSyncEl()}
@@ -4097,7 +4270,7 @@ defineComponent('pr-story-page', PrStoryPage);
 // just to draw a list would cost seconds per row. The numbers arrive on the
 // walkthrough itself.
 /**
- * @typedef {{ d: ApiMap['/api/prs'] | null }} PrInboxState
+ * @typedef {{ d: ApiMap['/api/prs'] | null, order: string, byAuthor: boolean }} PrInboxState
  * @extends {Component<PageProps, PrInboxState>}
  */
 class PrInboxPage extends Component {
@@ -4105,8 +4278,9 @@ class PrInboxPage extends Component {
   /** @param {PageProps} props */
   constructor(props) {
     super(props);
+    const saved = loadPrOrder(storageOrNull());
     /** @type {PrInboxState} */
-    this.state = { d: null };
+    this.state = { d: null, order: saved.order, byAuthor: saved.byAuthor };
   }
   load = this.createTask(async () => {
     const u = this.props.params.universe; nav.current = u;
@@ -4114,23 +4288,49 @@ class PrInboxPage extends Component {
   });
   mounted() { this.load.run(); }
   propsChanged(name) { if (name === 'params') this.load.run(); }
+  /** @param {{ order?: string, byAuthor?: boolean }} change */
+  choose(change) {
+    Object.assign(this.state, change);
+    savePrOrder(storageOrNull(), { order: this.state.order, byAuthor: this.state.byAuthor });
+  }
+
+  /** @param {string} u @param {any} p @param {any[]} marks */
+  row(u, p, marks) {
+    return html`<a class="prrow" href="${href(prUrl(u, p.number))}">
+        <span class="prnum">#${p.number}</span>
+        <span class="prtitle">${p.title}</span>
+        ${when(p.draft, () => html`<span class="prbadge orphan">draft</span>`)}
+        ${each(marks || [], m => reviewMarkEl(m, { short: true }), m => m.by + (m.agent ? '/agent' : ''))}
+        <span class="dim prmeta">${p.author}</span>
+        <span class="dim prmeta">${p.headRef} → ${p.baseRef}</span>
+        <span class="prsize" title="${p.changedFiles} files changed"><span class="pradd">+${p.additions}</span> <span class="prdel">−${p.deletions}</span></span>
+      </a>`;
+  }
 
   template() {
     const u = this.props.params.universe, d = this.state.d;
     const failed = taskError(this.load) ?? (isErr(d) ? d.error : null);
-    if (failed) return pageShell(null, failed, html``);
+    // The inbox is a universe's landing page whenever it has a GitHub origin, but whether
+    // `gh` is installed and logged in is only known by asking it — so a failure here must
+    // leave a way to the dashboard rather than a dead end.
+    if (failed) return html`<main><div class="empty prs-unavailable">
+      pull requests are unavailable here — <a href="${href(dashUrl(u))}">go to the dashboard</a>
+      <div class="dim fs">${failed}</div></div></main>`;
     if (!d || isErr(d)) return html`<main><div class="loading">loading pull requests…</div></main>`;
+    const groups = orderPrs(d.prs, this.state.order, this.state.byAuthor);
     return pageShell(d, null, html`
-      <div class="crumbs"><b>${u}</b> <span class="sep">·</span> pull requests <span class="dim">· ${d.prs.length} open</span></div>
+      <div class="crumbs"><b>${u}</b> <span class="sep">·</span> pull requests <span class="dim">· ${d.truncated ? `more than ${d.prs.length} open · showing the ${d.prs.length} newest` : `${d.prs.length} open`}</span>
+        <span class="sep">·</span> <a class="todash" href="${href(dashUrl(u))}" title="the universe dashboard: coverage, docs, what needs attention">dashboard</a></div>
+      <div class="prorder">
+        <select class="prorder-sel" on-change="${(e) => this.choose({ order: e.target.value })}">
+          ${each(PR_ORDERS, ([k, label]) => html`<option value="${k}" selected="${k === this.state.order}">${label}</option>`, ([k]) => k)}
+        </select>
+        <label><input type="checkbox" class="prorder-group" checked="${this.state.byAuthor}" on-change="${(e) => this.choose({ byAuthor: e.target.checked })}"> group by author</label>
+      </div>
+      ${blockedBanner(d.scope)}
       ${when(!d.prs.length, () => html`<div class="dim">no open pull requests.</div>`)}
-      ${each(d.prs, p => html`<a class="prrow" href="${href(prUrl(u, p.number))}">
-        <span class="prnum">#${p.number}</span>
-        <span class="prtitle">${p.title}</span>
-        ${when(p.draft, () => html`<span class="prbadge orphan">draft</span>`)}
-        <span class="dim prmeta">${p.author}</span>
-        <span class="dim prmeta">${p.headRef} → ${p.baseRef}</span>
-        <span class="prsize" title="${p.changedFiles} files changed"><span class="pradd">+${p.additions}</span> <span class="prdel">−${p.deletions}</span></span>
-      </a>`, p => p.number)}
+      ${each(groups, g => html`${when(g.author !== null, () => html`<h3 class="prgroup"><span class="prgroup-author">${g.author}</span> <span class="dim">· ${g.prs.length}</span></h3>`)}
+        ${each(g.prs, p => this.row(u, p, d.marks && d.marks[String(p.number)]), p => p.number)}`, g => g.author ?? '')}
     `);
   }
 }

@@ -144,6 +144,17 @@ restores, so it is accepted. Closing it means refusing a blocked view at those o
 replay stay blind), or making the set of decisions scopes a fact of the log so any door can check it
 (review round 2026-10-20 r3, C4a).
 
+### Links between pull requests are the workspace's, review marks are not
+
+A link between two pull requests (`links/prs`, plan 2026-11-24-pr-review-requests §3; owner:
+"One workspace record") names two repositories, so no universe's scope owns it: one workspace
+scope, beside `law/` and not under it — a link is display only and governs nothing. Like the
+decisions it is folded explicitly (`materializeUniverse`), since the per-universe loop skips a
+scope outside the universe. A pull request is `owner/repo#N`, lowercased, so it reads the same
+from every clone. "A review ran" (`review.ran`, §2) is the opposite case: an observation of
+one repository's code, so it is evidence and lives in that universe's `reviews/<universe>`; a
+link shows a partner's marks by reading the partner's universe, when it is in the workspace.
+
 ## A requirement cites nothing
 
 **`Requirement.cites` goes.** A requirement citing code is the inversion again in

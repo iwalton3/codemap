@@ -21,6 +21,14 @@ import { join } from "node:path";
  * PATH nor where the installer puts it.
  */
 let gitBinCache: string | undefined;
+
+/**
+ * The `gh` to run. `CODEMAP_GH` overrides, as `CODEMAP_GIT` does for git; a test points it at
+ * a path that does not exist so nothing it spawns reaches GitHub, on any platform. Read per
+ * call, not cached: a test sets it and must restore it.
+ */
+export const ghBin = (): string => process.env.CODEMAP_GH?.trim() || "gh";
+
 export function gitBin(): string {
   if (gitBinCache !== undefined) return gitBinCache;
   const override = process.env.CODEMAP_GIT?.trim();
