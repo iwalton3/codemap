@@ -200,7 +200,9 @@ class SummariesSweepAndReplay(unittest.TestCase):
         first, second, _ = coherence_parts()
         self.assertIn("`rests on:`", second, "I16: the summary's entries carry no rests-on line")
         self.assertIn("reopen", second, "I16: a failed premise is not reopened")
-        self.assertIn("refuse", second, "I8: the reply does not end on the refusal question")
+        # Owner, 2026-12-03: the summary asks nothing; the paste-ready prompt follows it (Z4).
+        self.assertIn("Ask nothing at its end", second, "the summary ends on a question again")
+        self.assertNotIn("would refuse", second, "the refusal question is back")
         self.assertNotIn("Do not read other runs' `owner.md`", second, "D1: still blind")
         self.assertNotIn("leaves out", second, "D2: the left-out list is back")
         self.assertIn("Do not read other runs' `owner.md`", first, "D1: the check must stay blind")

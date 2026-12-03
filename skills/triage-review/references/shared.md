@@ -35,8 +35,12 @@ add up, or is missing from what the owner is holding. It binds everywhere, a dis
   the unit's prior runs' `owner.md` and `owner-late.md` (`K5`). The owner, 2026-12-01: *"it can read
   all the past rulings and write the summary"*, and of reading them at the other sites: *"Agreed,
   reading past rulings earlier would be contamination."* What their own
-  model already predicts costs them nothing to skip. A principle, applied by judgement, and the
-  sites that apply it cite it here rather than restate it. The owner, 2026-12-01: *"The key
+  model already predicts costs them nothing to skip. The test is never written into the text: no
+  heading, label or lead-in names it, and what it chose comes first in its own words (owner,
+  2026-12-03: *""Thing that would surprise you" and similar verbiage doesn't need to be used in the
+  summary reports or choices, it makes them more wordy and should lead with the surprising
+  thing."*). A principle, applied by judgement, and the sites that apply it cite it here rather than
+  restate it. The owner, 2026-12-01: *"The key
   consideration is: "What would surprise the user, given their rulings?" That, in my mind, is the
   point of most leverage."*, and of replaying a puzzle game: *"**What I remembered was the
   counterintuitive bits and the nudges needed to solve the puzzle that intuition couldn't find.**
@@ -300,9 +304,10 @@ discussion included. How questions are drafted and batched is each skill's own.
   runs as it does without it. Under it:
   1. **How to plan** (`ez-plan`'s `Z5`): take the recommendation, say so in one line, and ask
      nothing; where it is Discuss First, open the discussion.
-  2. **Where to execute** a plan, or a recovery: always recommend, a fresh session where this one
-     has run long by its own judgement of its length (`Z5`'s fourth test) and this one otherwise;
-     follow the recommendation and say so in one line.
+  2. **Where to execute** a recovery: always recommend, a fresh session where this one has run
+     long by its own judgement of its length (`Z5`'s fourth test) and this one otherwise; follow the
+     recommendation and say so in one line. A plan's final summary ends on the prompt that executes
+     it in a fresh session, as for every owner (`ez-plan`'s `Z4`).
   3. **The goal** (`Z4`, `Z10`): asked once per logical unit of work (`S2`), in the same batch as
      the first question the run puts anyway, or alone where it puts none (owner, 2026-12-01, picking
      *"Ask it alone"*, which amends 2026-10-26's *"Ask once, folded in"* for such a run). A later

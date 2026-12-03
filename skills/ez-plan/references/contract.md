@@ -27,10 +27,10 @@ flowchart TD
   T{"2 Every tree committed?"}
   S["3 Todo list or session items only: itemize and sort, one sorter"]
   D["4a Settle, first pass: classify from the sort by level; what needs measuring waits"]
-  X["4 Summary: a head (what we're building, what would surprise you), a reference (what was decided, the decisions left), a close"]
+  X["4 Summary: a head (what we're building, what went wrong or is planned), a reference (what was decided, the decisions left), a close"]
   N{"5 Anything left for a plan?"}
   O{{"6 Opening: Discuss First / Plan with Questions / Plan with Artifact / Plan Later"}}
-  P(["7 Plan: settle the rest by measuring, the decisions put, draft, coherence check, final summary shown; stop"])
+  P(["7 Plan: settle the rest by measuring, the decisions put, draft, coherence check, final summary shown, then the paste line; stop"])
   H(["8 Handoff written; path and resume command given; stop"])
   E(["9 Stop"])
   I --> T
@@ -125,10 +125,14 @@ flowchart TD
   round, suggestions are excluded from planning by default: they are reported, and one enters a plan
   only where it applies to the plan's goal or to its other items. On input 2 a suggestion is a scope
   decision, so it is left for a plan. Otherwise one plan, its goal in the owner's words. This gates
-  every ending: the opening is where the work goes, not whether there is any. Where the plan is then
-  executed is the owner's to say, except under express mode (`M`); no test decides it. Where it is a
-  fresh session, the session gives the prompt that starts it as one fenced block, ready to paste,
-  and stops, as a handoff gives its command (`Z13`).
+  every ending: the opening is where the work goes, not whether there is any. The final summary's
+  message ends on the prompt that executes the plan in a fresh session, one fenced block ready to
+  paste, as a handoff gives its command (`Z13`); executing it in this session instead is the
+  owner's to ask for, and no test decides it — under express mode too, whose `M` item 2 now covers
+  a recovery only (owner, 2026-12-03: *"the copy-paste to execute the plan can be included at the
+  end of the summary, I don't think we need a final approval step. (No news against the plan is good
+  news.)"*, and *"If someone runs the plan in the current session, they can just say something
+  along the lines of "execute the plan here""*).
 - **Z5. The opening.** Four options, the name the picker's label and the line its description,
   not restated beside the picker:
   - **Discuss First** — *discuss before deciding what to do*;
@@ -376,22 +380,24 @@ flowchart TD
        and the session reopens it as a decision before the summary is shown, as `Q3` drops a failed
        option. The owner, 2026-12-01, *"Agreed"* to pulling this in, superseding run
        `2026-11-30-field-audit-fresh-eyes`'s deferral of it.
-    5. **Its form**: `Z3`'s head form, ending on whether anything in it is something the owner
-       would refuse, then the `rests on:` lines for the session, which are recorded, not shown.
+    5. **Its form**: `Z3`'s head form, with no question at its end, then the `rests on:` lines for
+       the session, which are recorded, not shown.
        Nothing lists what it left out (owner, 2026-12-01:
        *"might make sense to log the summary instead of what the summary writing agent reports it
        having left out"*).
     6. **Where it goes.** In `plan.md`, under the run's name line (`C`), its `rests on:` lines
        directly under it beneath a line marking them as the checks behind it — through the drafter
-       where there is one (`Z9`). In `owner.md`, verbatim with those lines, before it is shown, as
-       the question it is, headed as the session's text so that no later summary and no `ez-assess`
-       run reads it as a ruling; the answer is appended when it comes, before executing the plan
+       where there is one (`Z9`). In `owner.md`, verbatim with those lines, before it is shown,
+       headed as the session's text so that no later summary and no `ez-assess` run reads it as a
+       ruling; any reply to it is appended when it comes, before executing the plan
        seals the record (`K3`). A reopened plan's second summary follows the first. A run with
        nobody to answer writes it to `plan.md` only and puts nothing in `owner.md`; an entry whose
        premise failed goes there as an open decision marked as a failed premise, above the
        summary's other entries, and the plan is not executed past it until someone answers.
-    7. **Shown** as the last thing in the session's message, which ends the turn on it. **It is the
-       veto, for every owner**, express mode included (`M`).
+    7. **Shown** at the end of the session's message, followed only by the prompt that executes the
+       plan in a fresh session (`Z4`), and the message ends the turn. **It is the veto, for every
+       owner**, express mode included (`M`): no answer is asked for, and a reply objecting to it is
+       one.
   - **On resume, `decisions.md` is kept**: only what changed since — a ruling, a commit touching an
     item's sites, a rule or principle added — is settled again (the skill developer, "Agreed").
   - On input 2 the owner reads every item anyway, so the log is listed in the opening summary's

@@ -387,8 +387,8 @@ RETIRED = {
     ),
     "is any of it a problem?": (
         "2026-11-30-field-audit-fresh-eyes",
-        "the log goes in plan.md; the owner reads the coherence agent's final summary, ending on "
-        "whether they would refuse anything in it (ez-plan Z14)",
+        "the log goes in plan.md; the owner reads the coherence agent's final summary, which asks "
+        "nothing since 2026-12-03 (ez-plan Z14)",
     ),
     "printed in the session's own message": (
         "2026-12-01-summaries-sweep-and-replay",
@@ -499,6 +499,18 @@ RETIRED = {
         "2026-12-01-summaries-sweep-and-replay",
         "shared.md M item 4 quotes only the first sentence; the owner dropped this one before "
         "publishing to a repository its subject reads",
+    ),
+    "whether anything in it is something the owner would refuse": (
+        "owner 2026-12-03 (summary close)",
+        "ez-plan Z14 item 5: no question at its end; the paste-ready prompt follows it (Z4)",
+    ),
+    "whether anything in it is one they would refuse": (
+        "owner 2026-12-03 (summary close)",
+        "ez-plan step 3: the summary, then the prompt that executes the plan; ask nothing",
+    ),
+    "a separate ask, after the plan is shown": (
+        "owner 2026-12-03 (summary close)",
+        "ez-plan SKILL.md: the summary's message ends on the paste-ready prompt; here on request",
     ),
 }
 

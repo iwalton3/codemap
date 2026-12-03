@@ -57,8 +57,8 @@ or at once where you reported none:
 > this run or an earlier one, and pass over what their own model already predicts. For each, say
 > what was decided and why, against the ruling it touches. Write it as the owner's report: one or
 > two sentences giving the governing thought first, then flowing prose; no ids, rule or finding
-> numbers, commit hashes or `file:line`; things named the way the owner would say them aloud. End
-> it on whether anything in it is something the owner would refuse.
+> numbers, commit hashes or `file:line`; things named the way the owner would say them aloud. Ask
+> nothing at its end: the session follows it with the prompt that executes the plan.
 >
 > Below the summary, never in its prose, give each decision it names a `rests on:` line
 > (`references/shared.md` `Q3`): the one or two facts that would make the decision wrong if false,

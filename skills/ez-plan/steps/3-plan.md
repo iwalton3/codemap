@@ -100,25 +100,25 @@ form. It writes the final summary — what would surprise the owner given their 
 (`references/shared.md` Q3). Reopen as a decision any entry it reports failed before anything is
 shown. Place and record it as `references/contract.md` Z14 item 6 says: in `plan.md` under the
 run's name line, through the drafter where there is one, and verbatim in `RECORD/owner.md`, headed
-as your text. Show the plan to the owner with the final summary as the last thing in your message,
-ending on whether anything in it is one they would refuse, complete the choice line
-(`references/contract.md` Z8), and **stop**: this is the veto for every owner, express mode included
-(`references/shared.md` M). Write the answer to `RECORD/owner.md` when it comes. If the plan changes
+as your text. Show the plan to the owner with the final summary at the end of your message, then
+the prompt that executes it (*Executing in a fresh session*, below); ask nothing, complete the
+choice line (`references/contract.md` Z8), and **stop**: this is the veto for every owner, express
+mode included (`references/shared.md` M). Write any reply to `RECORD/owner.md` when it comes. If the plan changes
 after this, the coherence check does not rerun: rewrite the summary on the revised plan, rerun its
 checks and show it again. A run nobody is there to answer, and a reopened plan's second summary,
 go where Z14 item 6 says.
 
 ## Executing in a fresh session
 
-Where the plan is to be executed in a fresh session (`references/contract.md` Z4), give the prompt
-that starts it as one fenced block with nothing else inside, `RECORD` written out as an absolute
-path:
+The final summary's message ends on the prompt that executes the plan in a fresh session
+(`references/contract.md` Z4), as one fenced block with nothing else inside, `RECORD` written out as
+an absolute path:
 
 ```
 Let's implement <RECORD>/plan.md.
 ```
 
-Say to run `/clear` first, and **stop**.
+Say to run `/clear` first. Executing in this session instead is the owner's to ask for.
 
 ## The handoff
 
