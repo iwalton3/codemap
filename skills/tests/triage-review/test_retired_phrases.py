@@ -385,6 +385,23 @@ RETIRED = {
         "2026-10-06-skills-spec-fit",
         "triager.md: /fable-bailout is deprecated pending a rewrite (owner, 2026-10-06: \"nothing should recommend it\")",
     ),
+    "is any of it a problem?": (
+        "2026-11-30-field-audit-fresh-eyes",
+        "the log goes in plan.md; the owner reads the coherence agent's final summary, ending on "
+        "whether they would refuse anything in it (ez-plan Z14)",
+    ),
+    "printed in the session's own message": (
+        "2026-12-01-summaries-sweep-and-replay",
+        "the log is shown in plan.md and on the page; the owner reads the final summary (ez-plan Z14)",
+    ),
+    "the decision-log question included": (
+        "2026-12-01-summaries-sweep-and-replay",
+        "shared.md M item 3: the goal rides with the run's first question; the log question is gone",
+    ),
+    "still ask whether anything in the decision log is a problem": (
+        "2026-12-01-summaries-sweep-and-replay",
+        "dist/README.md: express ends the plan on the same final summary as anyone",
+    ),
     "Answer four questions": (
         "2026-10-22-skills-lessons-deferred",
         "the coherence check asks five: the fifth reads recorded measurements",
@@ -420,6 +437,68 @@ RETIRED = {
     "theirs to say. There is no default.**": (
         "2026-10-26-express-mode",
         "triage-review SKILL.md: \"There is no default**, except under express mode\" (shared.md M)",
+    ),
+    "recorded with the question in `owner.md`": (
+        "2026-12-01-summaries-sweep-and-replay",
+        "shared.md Q3: recorded with the question wherever that question is recorded — owner.md, "
+        "or sort.md for the route and node-4 questions (I6)",
+    ),
+    "agent decided, not in the final summary": (
+        "2026-12-01-summaries-sweep-and-replay",
+        "ez-plan Z14: no left-out mark; the final summary itself is logged in owner.md (D2)",
+    ),
+    "entries the summary leaves out": (
+        "2026-12-01-summaries-sweep-and-replay",
+        "coherence.md's second message: no left-out list; rests-on lines under the summary (D2, I16)",
+    ),
+    "here or on the page": (
+        "2026-12-01-summaries-sweep-and-replay",
+        "ez-plan Z14: \"at the final summary or on the page\" (I14)",
+    ),
+    "so the log is in the summary": (
+        "2026-12-01-summaries-sweep-and-replay",
+        "ez-plan Z14: on input 2 the log is listed in the opening summary's reference (I15)",
+    ),
+    "ends on a short summary": (
+        "2026-12-01-summaries-sweep-and-replay",
+        "dist/README.md: the plan is headed by the summary, which ends the session's message (I1)",
+    ),
+    "end the plan on the same final summary": (
+        "2026-12-01-summaries-sweep-and-replay",
+        "dist/README.md: express mode shows the same final summary as anyone (I1)",
+    ),
+    "covers premises of questions only": (
+        "2026-12-01-summaries-sweep-and-replay",
+        "DESIGN.md: the final summary's entries carry rests-on lines too (I16)",
+    ),
+    "`owner.md` is still not read": (
+        "2026-12-01-summaries-sweep-and-replay",
+        "DESIGN.md: blind for the coherence check, lifted for the final summary (D1)",
+    ),
+    "at every one of these sites": (
+        "2026-12-01-summaries-apply-sweep",
+        "shared.md W: earlier runs' rulings at the final summary only (owner, O-1: contamination)",
+    ),
+    "There the owner's rulings include the unit's earlier runs": (
+        "2026-12-01-summaries-apply-sweep",
+        "DESIGN.md W bullet: earlier rulings reach the final summary only (O-1)",
+    ),
+    "are the earlier rulings `W` reads": (
+        "2026-12-01-summaries-apply-sweep",
+        "shared.md K5: the earlier rulings the final summary reads (O-1)",
+    ),
+    "`sort.md` for the route question and `triage-review`'s node-4 question": (
+        "2026-12-01-summaries-apply-sweep",
+        "shared.md Q3: the line goes wherever its question is recorded, no per-question list (O-2)",
+    ),
+    "premise checks test the code as it stands": (
+        "2026-12-01-summaries-sweep-and-replay",
+        "DESIGN.md: premise lines confirm what an entry cites, not what it infers (Fable, step 10)",
+    ),
+    "especially is unlikely to read the decision log": (
+        "2026-12-01-summaries-sweep-and-replay",
+        "shared.md M item 4 quotes only the first sentence; the owner dropped this one before "
+        "publishing to a repository its subject reads",
     ),
 }
 

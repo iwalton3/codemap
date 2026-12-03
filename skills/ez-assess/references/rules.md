@@ -51,7 +51,10 @@ session in place of a ruling: each is reversible, and the owner may overturn it.
 - **B3. What does not count**, because nobody chose it. Owner, 2026-11-17: the decision log is
   *"text which was read and if bulk approved was approved because nothing reached the threshold of
   salience for the human to bother correcting it"*. So the following are excluded:
-  - the answer to "is anything in the decision log a problem?";
+  - the answer to "is anything in the decision log a problem?", in records before 2026-12;
+  - the answer at a plan's final summary where it refuses nothing, and the summary's own text,
+    which is the session's; an item the owner names there is a ruling (round
+    `2026-12-01-summaries-sweep-and-replay`: the session's decision, shown to the owner);
   - express-mode defaults (*"express mode, not asked"*);
   - process answers (how to plan, where to execute);
   - anything marked as the session's decision, the session's reading of an answer, or something

@@ -31,3 +31,5 @@
 >
 > **Return** your open choices as draft questions, each with your reading. The session asks them;
 > you do not. It sends you the answers with `SendMessage`, and **you revise the plan yourself**.
+> After the coherence check it also sends you the final summary and its `rests on:` lines, to put
+> under the plan's run line as `SKILL_DIR/references/contract.md` Z14 item 6 says.

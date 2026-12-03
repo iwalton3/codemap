@@ -27,6 +27,21 @@ add up, or is missing from what the owner is holding. It binds everywhere, a dis
 - **Where the owner cannot answer, that is the finding**: say what would settle it — the real
   system, a reference, a measurement, whoever holds it.
 - **Never fill the gap with your own reading.**
+- **W. What would surprise the owner, given their rulings,** chooses what they read first and
+  last: an opening's head and the close (`ez-plan`'s `Z3`), the route question's candidates
+  (`triage-review`'s `R4`), the `rests on:` selection (`Q3`) and the plan's final summary
+  (`ez-plan`'s `Z14`). Their rulings are this run's `owner.md`, the PRINCIPLES in scope and the
+  unit's goal (`ez-plan`'s `Z4` and `Z10`, `M` item 3); at the final summary, and only there, also
+  the unit's prior runs' `owner.md` and `owner-late.md` (`K5`). The owner, 2026-12-01: *"it can read
+  all the past rulings and write the summary"*, and of reading them at the other sites: *"Agreed,
+  reading past rulings earlier would be contamination."* What their own
+  model already predicts costs them nothing to skip. A principle, applied by judgement, and the
+  sites that apply it cite it here rather than restate it. The owner, 2026-12-01: *"The key
+  consideration is: "What would surprise the user, given their rulings?" That, in my mind, is the
+  point of most leverage."*, and of replaying a puzzle game: *"**What I remembered was the
+  counterintuitive bits and the nudges needed to solve the puzzle that intuition couldn't find.**
+  The challenge with human-ai collaboration is it is hard for the agent to predict what the user
+  will find counter-intuitive. To some degree, it involves modelling the human not just the task."*
 
 **What they run on.** Code, and prose artifacts exported from Claude Code — plans of action and
 skills — in a git repository; and versioned Artifacts, which are versioned but not in git. Anything
@@ -248,6 +263,22 @@ discussion included. How questions are drafted and batched is each skill's own.
   intuition, not on implementation details that could conflict downstream, so pitch questions at
   that altitude, and do not put an edge case in a form whose answer will later be read as an
   invariant.
+  - **`rests on:`** is how a premise is verified. Before a question is shown whose recommendation
+    or options rest on facts — the route question, `ez-plan`'s timing and goal questions (`Z10`)
+    and a page's cards included, a process picker such as `ez-plan`'s opening (`Z5`) not — a
+    `rests on:` line names the one or two facts that would flip its recommended answer if false, or
+    that would remove an option where none is recommended, first any the owner's rulings would lead
+    them to assume otherwise (`W`); each with the command or source that checks it. They are run,
+    and an option whose premise fails is dropped or rewritten. The line is recorded with the
+    question wherever that question is recorded — `owner.md` (`K3`), a round's `sort.md`, a
+    report — and a question recorded nowhere has its line run and recorded nowhere. No rule lists
+    which question goes where (owner, 2026-12-01, of a list that missed two questions in one round:
+    *"I think this is fine"*). Where that record reaches a blind reader, as the diagnosis route's
+    `owner.md` reaches the lens readers, the line names its facts in the artifact's terms and its
+    check commands go to `sort.md`, under the round — never to `deposition.md`, which stays as it
+    was written; the lens readers are given neither file. The owner, 2026-12-01: *"A reminder to
+    check the load bearing high stakes facts of questions between logging them to the record and
+    showing them to the user might help."*
 - **Q4. What is deployed** is a fact, not a question, where a `CLAUDE.md` in scope states for a
   repository what counts as deployed, in a line such as `Deployed means: merged into prod` or
   `Deployed means: a release tag`. Before a question or an option rests on whether a change is live
@@ -273,10 +304,14 @@ discussion included. How questions are drafted and batched is each skill's own.
      has run long by its own judgement of its length (`Z5`'s fourth test) and this one otherwise;
      follow the recommendation and say so in one line.
   3. **The goal** (`Z4`, `Z10`): asked once per logical unit of work (`S2`), in the same batch as
-     the first question the run puts anyway, the decision-log question included. A later run on
-     the same unit takes the goal its prior records hold (`K5`) and does not ask it.
-  4. **The decision log** (`Z14`): still asked, in the same batch as the run's other questions;
-     where the run has none, asked alone. It is never printed and passed over.
+     the first question the run puts anyway, or alone where it puts none (owner, 2026-12-01, picking
+     *"Ask it alone"*, which amends 2026-10-26's *"Ask once, folded in"* for such a run). A later
+     run on the same unit takes the goal its prior records hold (`K5`) and does not ask it.
+  4. **The final summary** (`Z14`) is shown and ends the turn, as for every owner: it is the veto.
+     The owner, 2026-12-01, picking *"Summary is the veto"*: *"Express mode is just deferring some
+     questions to the agent to make the process faster, otherwise it should not be materially
+     different from the standard flow."* It supersedes the 2026-10-26 ruling that kept the log
+     question as the veto (*"This is the veto list"*, `DESIGN.md`).
 
   Nothing else changes: `Z14`'s decisions for the owner, the other planning questions (`Z10`), a
   round that does not fit multiple choice going back to discussion (`Z15`), the walls, and `E1`.
@@ -329,6 +364,12 @@ discussion included. How questions are drafted and batched is each skill's own.
     It is never inferred from branch names or prose: where none is found, say "no previous round for
     this unit", so a record that predates the logical-unit line is found only when the owner names
     it, which they may do when correcting the unit.
+  - **The unit's prior runs** are every earlier run in these stores, a `triage-review` round or an
+    `ez-plan` run, whose round section names the same logical unit of work (`S2`), by the session's
+    judgement of its wording, which may differ from run to run. The session lists the paths it took
+    and says so in its message; a run whose wording it does not match is missed, as the previous
+    round's search can miss one. Their `owner.md` and `owner-late.md` are the earlier rulings the
+    final summary reads (`W`).
   - **One exception, for `triage-review`'s lookback alone** (its `steps/4-route.md`, *Look back*):
     it reads the previous round's `findings.md`, to match text, and its `implementation.md` where one
     exists (a convention neither skill writes). Diagnosis still never reads another run's

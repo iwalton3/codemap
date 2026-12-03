@@ -11,6 +11,8 @@
 >   a PRINCIPLES section, or "none">`
 > - any written criterion it is to be checked against: `<each --spec path its member holds, or
 >   "none">`
+> - the rules both planning skills share, for what would surprise the owner (`W`) and the ladder
+>   (`L`): `<SKILL_DIR>/references/shared.md`
 > - where recorded measurements are indexed: `<the project's MEMORY.md, or "none">`,
 >   `<docs/rules/INDEX.md, or "none">`, and `git log` over the files the plan touches
 >
@@ -37,3 +39,46 @@
 > the goal states none, or that the plan never runs it. Under the fifth, each plan item against the
 > measurement it contradicts, both quoted with where each sits, or `none` — and every file you
 > opened for it with its size. Say where each claim came from.
+
+**The second message**, sent with `SendMessage` once the planning session has applied your fixes,
+or at once where you reported none:
+
+> The plan is final. Write its final summary, as your reply: you are still read-only, and the
+> planning session puts it under the run's name line at the plan's head, and in `owner.md`.
+>
+> For this summary alone you may read the owner's rulings from earlier runs on the same unit of
+> work (`references/shared.md` `K5`): `<each prior run's owner.md and owner-late.md path, or
+> "none">`. A final summary inside one of them is the session's text, not a ruling.
+>
+> It is what the owner reads of the decision log, and it is the veto. Select from every decision
+> the agent made, wherever it is logged — `decisions.md`, the plan's *decided instead of asked*,
+> and the readings `owner.md` marks as the session's — what would surprise the owner given their
+> rulings (`references/shared.md` `W`), above all anything that changes something they ruled, in
+> this run or an earlier one, and pass over what their own model already predicts. For each, say
+> what was decided and why, against the ruling it touches. Write it as the owner's report: one or
+> two sentences giving the governing thought first, then flowing prose; no ids, rule or finding
+> numbers, commit hashes or `file:line`; things named the way the owner would say them aloud. End
+> it on whether anything in it is something the owner would refuse.
+>
+> Below the summary, never in its prose, give each decision it names a `rests on:` line
+> (`references/shared.md` `Q3`): the one or two facts that would make the decision wrong if false,
+> first any the owner's rulings would lead them to assume otherwise, each with the command or
+> source that checks it. Run them, opening only the files they name. A
+> decision whose premise fails is not summarised as decided: keep it out of the prose and report it
+> under its line as failed, with what you found, so the session can reopen it as a decision.
+
+**The standalone form**, for a fresh agent the session launches instead, where you last ran more
+than about five minutes earlier (`references/contract.md` Z14):
+
+> Write one plan's final summary. You are read-only. Write no file.
+>
+> - the plan: `<RECORD>/plan.md`
+> - this run's rulings, verbatim: `<RECORD>/owner.md`
+> - the sorted items: `<RECORD>/sort.md`
+> - the decision log and the owner's decisions: `<RECORD>/decisions.md`
+> - open decisions the round brought: `<RECORD>/open-decisions.md, or "none">`
+> - what already decides fixes in this project: `<the docs/rules/ paths and the CLAUDE.md files with
+>   a PRINCIPLES section, or "none">`
+> - the rules both planning skills share: `<SKILL_DIR>/references/shared.md`
+>
+> `<the second message above, verbatim, its bracket filled>`

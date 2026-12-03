@@ -15,8 +15,10 @@ directory.
 **The records hold more than rulings.**
 - **Count as rulings:** answers marked as the owner's verbatim words, and options the owner picked,
   "(Recommended)" ones included.
-- **Do not count:**
+- **Do not count** (this list is `ez-assess`'s rule B3; a change to B3 changes it):
   - the answer to "is anything in the decision log a problem?" (a bulk approval);
+  - the answer at a plan's final summary where it refuses nothing, and the final summary's own
+    text; an item the owner names at the final summary does count;
   - how-to-plan and other process answers;
   - anything marked as the session's decision or the session's reading of an answer;
   - anything the owner "answered next without objecting" to;

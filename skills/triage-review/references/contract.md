@@ -126,7 +126,11 @@ questions about the artifact are 15 and 18, under `references/diagnose.md`, *Dia
 
   In doubt between categories — including work left incomplete because it rests on a hole — tell
   the owner the disposition and let them pick the category (node 7). The question keeps its
-  altitude, and its answer goes to `sort.md`.
+  altitude, and its answer goes to `sort.md`. Each candidate opens on what would surprise the owner
+  given their rulings (`references/shared.md` W), and none argues from the owner's having settled
+  something ("each settled by you"): that the rules were ruled says nothing about whether the
+  round has outgrown them (owner, 2026-12-01: *"One other place this surprise principle should
+  apply is the route question too."*).
 
 **Landing and handing over**
 - **P1.** A fix lands before the handover only when both sorters called it valid and an isolated
@@ -176,8 +180,9 @@ changes are node 2's to commit and the checkpoint's to refuse (`references/diagn
 - **Fixes on fixes, per version**, from its label, the session's record or a handoff file; failing
   those, inferred from the versions and the context held. `sort.md` says per version which it rested
   on, inferred ones marked. Where an inferred call alone decides whether the round is fixes on
-  fixes, it is put to the owner at node 4 as a process question, and the question and answer go
-  verbatim into `sort.md` under the round.
+  fixes, it is put to the owner at node 4 as a process question, and the question, its
+  `rests on:` line (`references/shared.md` Q3) and the answer go verbatim into `sort.md` under the
+  round.
 - **A settled fix** lands as a new published version of the same Artifact — read first, then
   published to its URL — its label saying it applies findings from the run (`references/shared.md`
   C).
@@ -204,7 +209,7 @@ findings, both raw sorts and `lookback.md`.
 
 **2. The sort** — `sort.md` (`references/shared.md` S2). Never shown to: the lens readers, the blind
 sorter, the arbitrator. This skill writes 7's answer verbatim in it, with the route and why, and
-node 4's process question and answer on a versioned Artifact.
+node 4's process question, its `rests on:` line and answer on a versioned Artifact.
 
 **3. The owner's words, verbatim** (`references/shared.md` K3). The lens readers get `owner.md` and
 nothing else of these. Answers after the lens readers launch go in `owner-late.md`; 18's are

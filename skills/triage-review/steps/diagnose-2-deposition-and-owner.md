@@ -49,7 +49,10 @@ criterion. What it leaves out is still open.
 **`owner.md` reaches the blind lens readers, so the question must not carry the review's
 framing** (`references/diagnose.md`, *Diagnosis questions*): state cases in the artifact's own
 terms — *a retry here sends the confirmation email twice when the first response is lost; is that allowed?* —
-never with quoted finding text, finding ids, site lists, group names or counts.
+never with quoted finding text, finding ids, site lists, group names or counts. A question that
+rests on facts gets its `rests on:` line, in those terms, and its checks are run before it is shown
+(`references/shared.md` Q3); the check commands go to `RECORD/sort.md` under the round, never into
+the deposition.
 
 **Follow-ups are allowed, and they have done real work**: the second half of the opening question
 has gone unanswered, and a criterion has arrived in the third exchange. Put each as a concrete case

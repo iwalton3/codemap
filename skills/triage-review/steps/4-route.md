@@ -114,8 +114,11 @@ other:
    where those fixes added a narrower rule, exception or guard; clusters piling on one question.
 
 **In doubt between categories**, tell the owner the disposition and ask: *which of these is it?*
-State each candidate and why in one or two sentences in the question's own text, in the artifact's
-terms: no quoted finding text, no finding ids, site lists, group names or counts. Route by the
+State each candidate and why in one or two sentences in the question's own text, opening on what
+would surprise the owner and never arguing from their having settled it
+(`references/contract.md` R4), in the artifact's
+terms: no quoted finding text, no finding ids, site lists, group names or counts. Write its
+`rests on:` line and run its checks before it is shown (`references/shared.md` Q3). Route by the
 answer.
 
 ## Write `RECORD/sort.md`
@@ -137,9 +140,10 @@ In the order `references/shared.md` S2 gives, in plain prose. What this skill pu
   the owner said otherwise. Then which review, at which commit, and which findings were fixes on
   fixes — or one sentence saying the findings are new work against existing code
   (`references/contract.md` R1). For a versioned Artifact, per version: fixes on fixes or not and what
-  the call rested on, any version not held, and node 4's question and answer verbatim.
-- **The route and why** — the category and its evidence — with the owner's answer verbatim if they
-  were asked.
+  the call rested on, any version not held, and node 4's question, its `rests on:` line and the
+  answer verbatim.
+- **The route and why** — the category and its evidence — with, if the owner was asked, the
+  question's `rests on:` line (`references/shared.md` Q3) and their answer verbatim.
 - **One sentence of counts about the review itself** — *eleven of twenty were out of scope.*
 - **The carried sentences**, and last, **`Uncovered:`**.
 

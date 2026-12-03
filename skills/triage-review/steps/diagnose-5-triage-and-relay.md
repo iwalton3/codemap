@@ -75,6 +75,8 @@ the recommended option is the one most likely to fit their intuition while incom
 Each is written out in full in the question's own text, not the message above it — the fork or
 the §10 question itself, not its section number, and never as the triager's — because opening the triager's output discards the
 pending questions, and answering should not need the report open (`references/shared.md` Q1).
+Each gets its `rests on:` line, in the artifact's terms, and its checks are run before it is shown
+(`references/shared.md` Q3); the check commands go to `RECORD/sort.md` under the round.
 A fork put as a choice is answered in one exchange; the same fork in
 prose gets deferred, and the option that happens by default is always the one that resumes the
 loop.
@@ -92,8 +94,9 @@ further than it did and they spend the attention that was going to go on §2.
 what they picked, hand on the envelope, and stop. Whether the triage is right is the user's
 call, the evidence is in the file so they can check it, and the commands are there to re-run.
 
-**Append the exchange to the report as §11, and nothing else.** Each question and its answer,
-verbatim. A picked option is recorded as its label with the option text marked as yours: it is
+**Append the exchange to the report as §11, and nothing else.** Each question, its `rests on:`
+line and its answer, verbatim; the line's check commands stay in `sort.md`. A picked option is
+recorded as its label with the option text marked as yours: it is
 your sentence with their click on it, not their words. No reading of the answers against §5 and
 no hypothesis labelled as one — a hypothesis appended here has been ratified as a requirement
 anyway.

@@ -27,10 +27,10 @@ flowchart TD
   T{"2 Every tree committed?"}
   S["3 Todo list or session items only: itemize and sort, one sorter"]
   D["4a Settle, first pass: classify from the sort by level; what needs measuring waits"]
-  X["4 Summary: what was decided, and the decisions left"]
+  X["4 Summary: a head (what we're building, what would surprise you), a reference (what was decided, the decisions left), a close"]
   N{"5 Anything left for a plan?"}
   O{{"6 Opening: Discuss First / Plan with Questions / Plan with Artifact / Plan Later"}}
-  P(["7 Plan: settle the rest by measuring, the decisions put, draft, coherence check, shown; stop"])
+  P(["7 Plan: settle the rest by measuring, the decisions put, draft, coherence check, final summary shown; stop"])
   H(["8 Handoff written; path and resume command given; stop"])
   E(["9 Stop"])
   I --> T
@@ -83,14 +83,25 @@ flowchart TD
   it has sites, what settles it and its level, as `triage-review`'s sorter writes them; a claim that
   can be measured is measured. **Nothing lands before the owner rules**:
   autonomy to fix a worklist is `triage-review`'s, and only for findings two agents sorted.
-- **Z3. The summary**, for someone who has not read the input. Every line is something the owner can
-  mark wrong.
-  1. What the artifact is for, on a document (`S1`).
-  2. What is wrong or wanted, at altitude: design defects, assumptions and defect patterns as
-     claims, not as a plan. On a large round, the state of the branch — the headline findings and
-     the shape of what is wrong, general enough for a manager deciding the next sprint's direction
-     and briefing an architect. **An empty set says so**: no design defects and no assumptions is
-     said in as many words.
+- **Z3. The summary**, for someone who has not read the input, in three parts: a head, a reference
+  and a close. Every line is something the owner can mark wrong. The owner reads the first and last
+  lines; the middle is usually skimmed (owner, 2026-12-01: *"the salience is strongest at the
+  begining and end of the summary portion"*), and the head sets the frame they answer the rest of
+  the plan with.
+
+  **The head**, in prose, as `ez-assess` writes its reports: the governing thought first; no ids,
+  codes, finding numbers or `file:line`; things named the way the owner would say them aloud.
+  1. **What we're building**: the unit's goal from its prior records (`K5`), a change from the
+     previous round's shown as a change; on a unit's first round, the session's reading of it,
+     marked as its own; on a document, what the artifact is for (`S1`).
+  2. **What went wrong, or what we're planning**, opening on what would surprise the owner given
+     their rulings (`W`): design defects, assumptions and defect patterns as claims, not as a plan.
+     On a large round, the state of the branch — the headline findings and the shape of what is
+     wrong, general enough for a manager deciding the next sprint's direction and briefing an
+     architect. **An empty set says so**: no design defects and no assumptions is said in as many
+     words.
+
+  **The reference**, marked as such; ids are allowed here.
   3. What landed, one line each.
   4. **What the agent decided** (`Z14`'s first pass), as counts per level, with those still *to
      measure* counted, with every level-7 change named — an
@@ -103,8 +114,11 @@ flowchart TD
      Arbitrated conflicts are reported with their outcome, not re-opened.
   8. Carried sentences, verbatim.
 
-  **On input 2 the summary lists every item**, its group and one line, because the owner reads every
-  item. Then the opening, in the same message.
+  **On input 2 the reference lists every item**, its group and one line, because the owner reads
+  every item.
+
+  **The close**: the one thing that would most change how the owner answers, chosen by what would
+  surprise them given their rulings (`W`). Then the opening, in the same message.
 - **Z4. One plan.** If nothing is left for a plan — every item landed, or is group 4 or 5 on a
   triage round, or the owner declined it in a discussion — stop. Where `sort.md`'s route is
   over-reification, its frame break (`Z14`) is a decision left, so something always is. On a triage
@@ -112,7 +126,9 @@ flowchart TD
   only where it applies to the plan's goal or to its other items. On input 2 a suggestion is a scope
   decision, so it is left for a plan. Otherwise one plan, its goal in the owner's words. This gates
   every ending: the opening is where the work goes, not whether there is any. Where the plan is then
-  executed is the owner's to say, except under express mode (`M`); no test decides it.
+  executed is the owner's to say, except under express mode (`M`); no test decides it. Where it is a
+  fresh session, the session gives the prompt that starts it as one fenced block, ready to paste,
+  and stops, as a handoff gives its command (`Z13`).
 - **Z5. The opening.** Four options, the name the picker's label and the line its description,
   not restated beside the picker:
   - **Discuss First** — *discuss before deciding what to do*;
@@ -269,8 +285,8 @@ flowchart TD
     yourself (`Z9`).
   - **Form:** the session writes `plan.md` itself: per item the sites, the command, the fix, what
     settled it, and its check (`T1`), grouped by area.
-  - **The coherence check still runs**, and the goal is still asked, as `M` says under express
-    mode.
+  - **The coherence check still runs**, and writes the final summary (`Z14`); the goal is still
+    asked, as `M` says under express mode.
 - **Z13. The handoff** carries the run's state, not the procedure: the resumed session loads this
   skill. It holds `sort.md`, `decisions.md`, `owner.md` and any `open-decisions.md` and
   `lookback.md` by path, what landed, any `--spec` paths, what a discussion settled, and the
@@ -320,18 +336,66 @@ flowchart TD
   - A conflict with a level 1-3 rule makes the item, or the plan, wrong. It is never a question.
   - **Settling asks nothing and records no ruling.** Its log is the agent's decisions; the owner's
     words are collected only by the planning that follows — the questions, the page or the
-    discussion — into `owner.md`. **The owner sees the log there** (the skill developer: *"it can
-    probably be included in the artifact or presented along with a question of if there are any
-    problems"*): on the page, below the decisions; with questions, **printed in the session's own
-    message**, grouped by area, followed by one question asking whether any of it is a problem —
-    a question's text holds about eight items before the UI breaks, and loses line endings (the skill
-    developer, who would revisit this if printed logs start being summarised away). Under express
-    mode that question is asked as `M` says. An item the owner names comes out of the log and
-    becomes a decision.
+    discussion — into `owner.md`. **The log is shown in `plan.md`**, which the owner is shown, and
+    on the page collapsed below the decisions (`Z15`). It is no longer printed in the session's
+    message under a question asking whether any of it is a problem: that was the form of the
+    owner's 2026-09-30 ruling (*"it can probably be included in the artifact or presented along
+    with a question of if there are any problems"*), which they would revisit if printed logs
+    started being summarised away, and on 2026-11-30: *"1 in 3 times the decision log doesn't show
+    correctly because the client auto-summarizes"*. An item the owner names at the final summary or
+    on the page comes out of the log and becomes a decision.
+  - **The final summary is what the owner reads of the log** (owner, 2026-12-01: *"A genuine
+    summary ala ez-assess may make more sense if we bother showing anything from the decision log
+    to the user. That could be the job of the coherence check, then it would update the final
+    summary of the plan to be written to the user's rulings right before execution of the
+    plan."*).
+    1. **When.** After the coherence check's fixes are applied, or at once on a null report, the
+       session sends the same coherence agent `prompts/coherence.md`'s second message (owner,
+       2026-12-01: *"The main session, after finalizing the plan (or if the coherence agent has a
+       null report) could send a message back to the coherence agent that it can read all the past
+       rulings and write the summary. Note if the coherence agent executed more than 5 mins ago
+       (e.g. if the plan is edited more times and reaches the max number of coherence runs allowed)
+       a fresh agent *might* be cheaper."*). Where that agent last ran more than about five minutes
+       earlier, the session may launch a fresh one with that prompt's standalone form instead: a
+       permission and the session's judgement, not a rule. A plan changed after the check does not
+       rerun it (one check, `Z9`): the summary is rewritten on the revised plan, its premise checks
+       rerun, and it is recorded and shown again.
+    2. **What it reads**: the plan, `owner.md`, `sort.md`, `decisions.md`, `open-decisions.md`, the
+       PRINCIPLES in scope and any `docs/rules/`, and `shared.md` — the check's inputs less its
+       `--spec` criteria and measurement indexes, which serve only the check's own questions — and
+       the `owner.md` and `owner-late.md` of the unit's prior runs (`K5`), by path. This lifts for
+       the summary alone the isolation the check keeps, and supersedes in part run
+       `2026-11-30-field-audit-fresh-eyes`'s "its isolation from other runs' `owner.md` is kept".
+    3. **What it selects from**: every decision the agent made, wherever it is logged —
+       `decisions.md`, the plan's *decided instead of asked*, and the readings `owner.md` marks as
+       the session's — chosen by what would surprise the owner given their rulings (`W`), and said
+       with why, against the ruling it touches.
+    4. **Premises.** Each entry it names gets a `rests on:` line (`Q3`) in the agent's reply, below
+       the summary and never in its prose, and the agent runs the checks, opening only the files
+       they name. An entry whose premise fails is not summarised as decided: the agent reports it,
+       and the session reopens it as a decision before the summary is shown, as `Q3` drops a failed
+       option. The owner, 2026-12-01, *"Agreed"* to pulling this in, superseding run
+       `2026-11-30-field-audit-fresh-eyes`'s deferral of it.
+    5. **Its form**: `Z3`'s head form, ending on whether anything in it is something the owner
+       would refuse, then the `rests on:` lines for the session, which are recorded, not shown.
+       Nothing lists what it left out (owner, 2026-12-01:
+       *"might make sense to log the summary instead of what the summary writing agent reports it
+       having left out"*).
+    6. **Where it goes.** In `plan.md`, under the run's name line (`C`), its `rests on:` lines
+       directly under it beneath a line marking them as the checks behind it — through the drafter
+       where there is one (`Z9`). In `owner.md`, verbatim with those lines, before it is shown, as
+       the question it is, headed as the session's text so that no later summary and no `ez-assess`
+       run reads it as a ruling; the answer is appended when it comes, before executing the plan
+       seals the record (`K3`). A reopened plan's second summary follows the first. A run with
+       nobody to answer writes it to `plan.md` only and puts nothing in `owner.md`; an entry whose
+       premise failed goes there as an open decision marked as a failed premise, above the
+       summary's other entries, and the plan is not executed past it until someone answers.
+    7. **Shown** as the last thing in the session's message, which ends the turn on it. **It is the
+       veto, for every owner**, express mode included (`M`).
   - **On resume, `decisions.md` is kept**: only what changed since — a ruling, a commit touching an
     item's sites, a rule or principle added — is settled again (the skill developer, "Agreed").
-  - On input 2 the owner reads every item anyway, so the log is in the summary; nothing in it lands
-    before the owner has seen it (`Z2`).
+  - On input 2 the owner reads every item anyway, so the log is listed in the opening summary's
+    reference (`Z3`); nothing in it lands before the owner has seen it (`Z2`).
 - **Z15. Plan with Artifact.** The decisions go on an editable page instead of into question
   batches (the skill developer: *"the questions aren't forced into batches of 4, so I can read other
   questions or answer in order if I think a frame break is needed. Discussion about the plan is also

@@ -30,9 +30,11 @@ the record is committed (`references/shared.md` K2).
 
 ## The summary
 
-Write it as `references/contract.md` Z3 lists, for someone who has not read the input. On a todo
-list or the session's items, list every item. On a handoff, summarise the state the handoff carries
-and what has landed since.
+Write it as `references/contract.md` Z3 lists, for someone who has not read the input: the head in
+prose — what we're building, then what went wrong or what we're planning, opening on what would
+surprise the owner given their rulings (`references/shared.md` W) — then the reference, marked as
+such, then the close. On a todo list or the session's items, the reference lists every item. On a
+handoff, summarise the state the handoff carries and what has landed since.
 
 **If nothing is left for a plan, say so and stop** (`references/contract.md` Z4); an
 over-reification route's frame break is always left. The opening was never offered, so write this

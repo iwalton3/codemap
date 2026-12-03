@@ -167,6 +167,8 @@ repository".
 - **Fixes on fixes, per version**, from its label, this session's record or a handoff file; failing
   those, inferred, and marked as inferred. Where an inferred call alone decides whether the round
   is fixes on fixes, ask the owner now, in the Artifact's terms — *was this version published to
-  apply review findings?* — and write the question and answer verbatim into `sort.md`.
+  apply review findings?* — with its `rests on:` line written and its checks run first
+  (`references/shared.md` Q3), and write the question, its line and the answer verbatim into
+  `sort.md`.
 
 Next: `SKILL_DIR/steps/2-sort.md`.

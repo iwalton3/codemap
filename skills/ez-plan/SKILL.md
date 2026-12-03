@@ -46,7 +46,7 @@ Read each file when you reach it. Each ends by naming what comes next.
 2. `SKILL_DIR/steps/2-opening.md` — the first settling pass, the summary, the opening, and a
    discussion if one is chosen
 3. `SKILL_DIR/steps/3-plan.md` — the second settling pass, the decisions as questions or on a page,
-   the plan, the coherence check, or the handoff
+   the plan, the coherence check and the final summary, or the handoff
 
 ## Stop conditions
 
@@ -55,6 +55,7 @@ Read each file when you reach it. Each ends by naming what comes next.
   say so.
 - **Not a git repository**, and not a versioned Artifact round → say "not a git repository" and stop.
 - **The owner wants the plan executed** → a separate ask, after the plan is shown, and **where it is
-  executed is theirs to say**, except under express mode (`references/shared.md` M).
+  executed is theirs to say**, except under express mode (`references/shared.md` M). For a fresh
+  session, give the prompt to paste (`steps/3-plan.md`, *Executing in a fresh session*).
   Whoever implements the plan deletes `RECORD/handoff.md` where the run
   left one (`references/shared.md` K4).
