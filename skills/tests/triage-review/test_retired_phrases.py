@@ -51,6 +51,10 @@ EXTRA_DIRS = ["ez-plan"]
 
 # phrase -> (round that retired it, what replaced it)
 RETIRED = {
+    "A plan holds the owner's intent": (
+        "2026-12-07-question-rules-sweep",
+        "K5: a plan's items hold the owner's intent; its final summary, headed as the session's text, does not",
+    ),
     "before drafting or handing off": (
         "2026-10-02-planning-only-rule",
         "ez-plan Z9: the record is written when the skill starts, once the topic check passes (W2)",
@@ -511,6 +515,122 @@ RETIRED = {
     "a separate ask, after the plan is shown": (
         "owner 2026-12-03 (summary close)",
         "ez-plan SKILL.md: the summary's message ends on the paste-ready prompt; here on request",
+    ),
+    "the reports or pages the session showed": (
+        "2026-12-07-summary-side-effects-sweep",
+        "ez-plan Z14 item 2: the summary reads the check's inputs and the owner's records; session text is skimmed (D-A)",
+    ),
+    "or in a report or page the session showed them": (
+        "2026-12-07-summary-side-effects-sweep",
+        "ez-plan Z14 item 3: in front only if the question as recorded or this run's record shows it (D-A)",
+    ),
+    "the reports or pages you showed the owner": (
+        "2026-12-07-summary-side-effects-sweep",
+        "ez-plan step 3: the brackets name prior runs' records and this run's owner-late.md (D1, D9)",
+    ),
+    "These come after the decisions above": (
+        "2026-12-07-summary-side-effects-sweep",
+        "ez-plan Z14 item 3: never in place of a decision; W orders the prose (D3)",
+    ),
+    "every answer `owner.md` records": (
+        "2026-12-07-summary-side-effects-sweep",
+        "ez-plan coherence.md: this run's answers wherever this run records them (D9)",
+    ),
+    "give each decision it names a": (
+        "2026-12-07-summary-side-effects-sweep",
+        "ez-plan coherence.md: each entry it names gets a rests-on line; a failed side effect drops (D8)",
+    ),
+    "no report or page the session showed them named": (
+        "2026-12-07-summary-side-effects-sweep",
+        "ez-plan coherence.md: session text counts as skimmed (D-A)",
+    ),
+    "a report the session showed counts": (
+        "2026-12-07-summary-side-effects-sweep",
+        "DESIGN.md: the replay's report-shown entry duplicated a reported decision (D-A)",
+    ),
+    "earlier ruling you were not shown": (
+        "2026-12-07-summary-side-effects-sweep (post-apply sweep F1)",
+        "dist/README.md: a ruling no question of the run had put to you (D-A)",
+    ),
+    "detailed where nothing above it needs reading": (
+        "2026-12-07-post-apply-sweep-2 (item 3)",
+        "shared.md Q1: any other question is unchanged, the clause before 461eb38 restored",
+    ),
+    "other questions keep their detail": (
+        "2026-12-07-post-apply-sweep-2 (item 3)",
+        "README Channel: other questions are short where context above is worth reading",
+    ),
+    "the opening summary, Discuss First turns": (
+        "2026-12-07-summary-side-effects-sweep (owner, on sweep A1)",
+        "ez-plan Z14 item 3: a discussion's outcome is record where the owner references the thing",
+    ),
+    "You are its only reader": (
+        "2026-12-07-post-apply-sweep-2",
+        "triager.md: among the diagnosis's readers you are its only one; the final summary reads it later",
+    ),
+    "opening summary and discussion count as skimmed": (
+        "2026-12-07-post-apply-sweep-2",
+        "DESIGN.md: the rest of the discussion counts as skimmed; what it settled is record (A1)",
+    ),
+    "Append the exchange to the report as §11": (
+        "2026-12-07-post-apply-sweep-2 (area A)",
+        "diagnose-5: nothing is asked or applied in this session; the moves wait for /ez-plan",
+    ),
+    "Do not apply the answer in this session": (
+        "2026-12-07-post-apply-sweep-2 (area A)",
+        "diagnose-5: nothing is asked or applied in this session; the moves wait for /ez-plan",
+    ),
+    "then put the easy moves to the user": (
+        "2026-12-07-post-apply-sweep-2 (area A)",
+        "diagnose-5 Phase 4: relay the void, then write the easy moves to the record",
+    ),
+    "appends a §11": (
+        "2026-12-07-post-apply-sweep-2 (area A)",
+        "report.md: no §11; the easy moves go to open-decisions.md",
+    ),
+    "appended to the report as §11": (
+        "2026-12-07-post-apply-sweep-2 (area A)",
+        "contract.md record section: 18's moves go to open-decisions.md",
+    ),
+    "Easy moves put to the owner": (
+        "2026-12-07-post-apply-sweep-2 (area A)",
+        "contract.md flowchart: 18 Easy moves written to the record",
+    ),
+    "questions about the artifact are 15 and 18": (
+        "2026-12-07-post-apply-sweep-2 (area A)",
+        "contract.md: the only question about the artifact is 15",
+    ),
+    "easy moves put to them as choices": (
+        "2026-12-07-post-apply-sweep-2 (area A)",
+        "diagnose-1: the easy moves written to the record, for /ez-plan to put to them",
+    ),
+    "Nodes 15 and 18 ask": (
+        "2026-12-07-post-apply-sweep-2 (area A)",
+        "diagnose.md: node 15 asks; node 18 writes the moves to the record",
+    ),
+    "a round's `sort.md`, a report": (
+        "2026-12-07-post-apply-sweep-2 (area A)",
+        "shared.md Q3: owner.md, a round's sort.md, open-decisions.md",
+    ),
+    "or what it governs": (
+        "2026-12-07-post-apply-sweep-2 (area N)",
+        "ez-plan Z14 item 3, coherence.md: the owner's engagement test, restating the ruling or a consequence of it",
+    ),
+    "which the triager alone reads": (
+        "2026-12-07-summary-side-effects-sweep (post-apply sweep F2)",
+        "diagnose-2: the triager and the run's final summary read owner-late.md (D9)",
+    ),
+    "easy moves are settled first": (
+        "2026-12-07-post-apply-sweep-3 (area A)",
+        "ez-plan Z1, 1-input: the moves are open decisions planned with the sort.md items as one whole picture; Z14 orders the owner's decisions",
+    ),
+    "settles the moves first": (
+        "2026-12-07-post-apply-sweep-3 (area A)",
+        "DESIGN: the moves are planned with the round's other items as one whole picture, a refuted rule still first",
+    ),
+    "planned under, after the easy moves": (
+        "2026-12-07-post-apply-sweep-3 (area A)",
+        "drafter.md: the frame the round's items and the easy moves are planned under, as one whole picture",
     ),
 }
 

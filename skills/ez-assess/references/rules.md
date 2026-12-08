@@ -48,6 +48,18 @@ session in place of a ruling: each is reversible, and the owner may overturn it.
   "(Recommended)" included. Owner, 2026-11-17: *"Things which are chosen via a picker do count, but
   if a surprise is found downstream of that decision, it should still be reported."* Rulings quoted
   at the site they change (a contract, `DESIGN.md`, a `CLAUDE.md`) count too.
+
+  A picked "(Recommended)" option is a full ruling, weighed more strictly. Owner, 2026-12-07:
+  *"Let's say for now a '(Recommended)' is a full ruling although one where consequences should be
+  weighed more strictly, it should count for less if the user had express mode enabled because
+  that implies they are already skimming things."* So *(the session's reading of both)*:
+  - every consequence downstream of it is a candidate (`C`), whether or not its question showed it;
+  - where its run ran under express mode it counts for less: it is listed as a ruling marked
+    "recommended, express", and a change resting on it is reported as following a pick made while
+    skimming, not a confirmed intent. A run ran under express mode where its records carry the
+    mark *"express mode, not asked"* (`ez-plan`'s `M`), which every express run that reached the
+    planning opening carries; an express run that ended before the opening carries none, and its
+    picks are read as non-express.
 - **B3. What does not count**, because nobody chose it. Owner, 2026-11-17: the decision log is
   *"text which was read and if bulk approved was approved because nothing reached the threshold of
   salience for the human to bother correcting it"*. So the following are excluded:
@@ -60,7 +72,21 @@ session in place of a ruling: each is reversible, and the owner may overturn it.
   - anything marked as the session's decision, the session's reading of an answer, or something
     the owner "answered next without objecting" to;
   - anything an errata section says is not the owner's;
-  - a superseded ruling, which gives way to what replaced it.
+  - a generic assent — "yes do this", "sure", "apply the suggestion", "your lean is fine", "go
+    ahead" — to a question the record marks as asked in text, or in a discussion the record heads
+    as one. It is possible disengagement, so it is not a ruling on the text's body or on the
+    discussion's. Where the owner's own words there restate the ruling or a consequence of it, it
+    still counts: the owner's engagement test, *"If the user restates a ruling or a consequence of
+    it, it counts as engaged."* (2026-12-07, as in `ez-plan`'s `Z14`). Owner, 2026-12-07: *"Part
+    of the record if the user references the thing, a generic "yes do this", "sure", "apply the
+    suggestion" counts as possible disengagement."* and *"If they answer with a generic "yes do
+    this", "sure", "apply the suggestion", it still counts as possible disengagement for analysis
+    purposes."*; and, in round `2026-12-07-post-apply-sweep-2`, the picks "Candidate, not ruling
+    (Recommended)" and "Discussions too";
+  - a superseded ruling, which gives way to what replaced it. A ruling is superseded only where the
+    record marks it so: a ruling marked superseded, an errata saying so, or the owner's words saying
+    that one ruling replaces another. A later ruling that contradicts an earlier one supersedes
+    nothing by itself (`C`).
 
   Each excluded item is a **candidate** for the report (`C`), not noise.
 - **B4. One filter, shared.** A fresh agent (`prompts/filter.md`) applies `B2` and `B3` once and
@@ -81,7 +107,14 @@ session in place of a ruling: each is reversible, and the owner may overturn it.
   - what the rulings called for that is absent, because a diff cannot show an omission;
   - every item `B3` excludes that shaped the change;
   - any consequence downstream of a ruling (picked or verbatim) that the ruling's question never
-    showed the owner.
+    showed the owner;
+  - every consequence downstream of a picked "(Recommended)" option, shown or not (`B2`), and, where
+    that pick is marked "recommended, express", that a change resting on it follows a pick made
+    while skimming;
+  - two live rulings that contradict each other, neither marked superseded. Report it as a
+    conflict, quote both, and treat neither as governing. A plan's final summary reporting a side
+    effect of an answer on an earlier ruling, which the owner let pass, leaves exactly this (owner,
+    2026-12-07: *""Not ruled on" is more honest."*).
 
 ## The run
 
@@ -90,6 +123,8 @@ session in place of a ruling: each is reversible, and the owner may overturn it.
   - `filter/`, the filter's: `rulings/`.
   - `reader/in`, the report's: `code.diff`, `rulings/`, `records/` and `rulings-filtered.md`.
   - `verify/`, the verifier's: the same inputs as `reader/in`, plus the report and its evidence.
+    On a short note no filter runs, so it holds `note/`'s inputs plus the note and its evidence,
+    and the note's own list is pasted into the prompt as `<NOTE-FILTER>` (`prompts/verifier.md`).
   - `note/`, the short note's: `code.diff`, `rulings/` and `records/`.
 
   Each writer has its own output directory.
@@ -102,8 +137,11 @@ session in place of a ruling: each is reversible, and the owner may overturn it.
   it's just text. What might be a good idea would be a brief planning of what the report should say
   and how to order it."* So the outline is the reader's own plan, never a fixed template.
 - **R3. Verification.** A third agent (`prompts/verifier.md`) checks every claim against the code at
-  head and the records. Who-decided-what claims are checked against every `owner.md` and decision
-  log found in `B1`, not only those the writer cited. It also lists major risks the report missed,
+  head and the records. Who decided what is checked against the list the writer filtered with —
+  `rulings-filtered.md` on a full report (owner, 2026-12-07, picked "Verifier reads the filter
+  (Recommended)"), and the short note's own list on a note, which the session's reading of `B4`'s
+  reason adds — and what was put to the owner, and when, against every `owner.md` and decision log
+  found in `B1`, not only those the writer cited. It also lists major risks the report missed,
   within `P3`.
 - **R4. Correction.** The session applies the verifier's ratings to the report. A wrong claim is
   removed. A partly correct or misleading claim is narrowed to what the verifier confirmed. The

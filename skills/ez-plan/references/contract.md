@@ -56,10 +56,17 @@ flowchart TD
   2. **a todo list, a session's items, or diffuse context** — a file, pasted text, or what this
      session already holds. The owner reads every item.
   3. **a `triage-review` round** (`--round <RECORD>`), with any open decisions the session carried
-     in `RECORD/open-decisions.md` (`triage-review`'s `--decisions`), handed over by `triage-review`
-     in the same session after it lands its settled fixes — or in a later session, where a
-     diagnosis relay named it. Two sorters and an arbitrator already
-     sorted it.
+     in `RECORD/open-decisions.md` (`triage-review`'s `--decisions`) and any easy moves a diagnosis
+     wrote there, each drafted with its `rests on:` line, handed over by `triage-review` in the
+     same session after it lands its settled fixes — or in a later session, where a diagnosis relay
+     named it. Two sorters and an arbitrator already sorted it. **Where a diagnosis wrote moves**,
+     their heading in `open-decisions.md` names the report: read its §2, §3, the opening of §5 and
+     the three kill conditions, never the whole file, as the frame the round's items are planned
+     under, judging nothing in them (owner, 2026-12-07, picked "Read the frame (Recommended)"). The
+     easy moves are just more decisions, planned with the round's `sort.md` items as one whole
+     picture under that frame (owner, 2026-12-07: *"Refuted rule first, diagnose "easy moves" are
+     just more decisions for the plan for the planning agent to consider as part of the whole
+     picture."*); `Z14` orders the owner's decisions and keeps a move out of the log.
 
   With `--resume`, the `--spec` paths are the handoff's and any other argument is a declared no-op;
   `--test` and `--since` are declared no-ops on every input. Say so rather than dropping one
@@ -189,8 +196,8 @@ flowchart TD
   create mock-ups as a part of planning, just for elicitation."*; *"the user can request one via
   ez-plan's discussion steps"*; then "Yes, there too", the session's option text).
 - **Z7. How a discussion ends.**
-  - **A plan, here or later.** Everything the discussion settled goes to `owner.md` verbatim when it
-    ends, before planning goes on. On a planning-only conversation (`Z9`) it continues the
+  - **A plan, here or later.** Everything the discussion settled goes to `owner.md` verbatim, under
+    a heading naming it a discussion, when it ends, before planning goes on. On a planning-only conversation (`Z9`) it continues the
     discussion the record began, so it is appended there, and a ruling of that record it overturns
     is marked superseded in the form `K3` gives. It goes to `handoff.md` too where planning is later
     — a discussion that ends in a handoff is saved into the handoff, wherever it was opened. A
@@ -201,7 +208,8 @@ flowchart TD
     the commits hold the intent. No `plan.md` and no new record file. The note-taking requirements
     are **suspended, not forbidden**: what is recorded is the agent's judgement and the owner's
     request, and the session may offer at any point to write something that is clearly a ruling to
-    `owner.md`. Where fixes land as Artifact versions, the version's label is the only carrier.
+    `owner.md`, under a heading naming it a discussion, as above. Where fixes land as Artifact
+    versions, the version's label is the only carrier.
   - **Only the planner writes `plan.md`.** The planning session may revise it — from the coherence
     check and the owner's feedback — until it is finalised (`K3`); the session executing it does
     not.
@@ -326,17 +334,32 @@ flowchart TD
   - **The owner decides**: a level-5 fork, put as the fork — each option, what it costs, what
     depends on it, none the default; anything touching a level-4 rule, marked for whoever holds it
     in the project's chain of command (where the project's rules are not written by hand, what they
-    rule is drafted there in their words: `references/codemap-workflow.md`, *The rules*); an item nothing settles after measuring; and first, a rule a
-    finding refuted or whose falsifier it tripped.
+    rule is drafted there in their words: `references/codemap-workflow.md`, *The rules*); an item
+    nothing settles after measuring; and first, a rule a finding refuted or whose falsifier it
+    tripped. Where the fact that decides a fork is cheap to
+    measure, measure it and state it instead of asking; where it is costly, name the gap and offer
+    the spike or measurement as an option (owner, 2026-12-06: *"Where a measurement is cheap, the
+    skill should just do it. Where it is costly, it should name the gap and offer a
+    spike/measurement as an option."*). And an easy move a diagnosis wrote to `open-decisions.md`:
+    asked, or discussed where it is open-ended (`Z15`), never logged — where a rule settles it, the
+    question names the rule (owner, 2026-12-07: *"the planning skill would make sure the questions
+    are asked to the user or a discussion happens if it is open ended"*); the reason (owner,
+    2026-12-07): *"They should probably be always asked, because if a diagnose report raised them
+    it may be because the ruling system that would dismiss the questions diagnosis emits is under
+    question."*
   - **Where `sort.md`'s route is over-reification** (`triage-review`'s R4), the first decision after
     a refuted rule is **the frame break**, a level-5 fork: *why does this keep breaking?*, with the
     route's evidence and three options, each with its cost and none the default — scrap the design;
     re-rule a more global invariant; or neither, more effort at the sites (owner, 2026-10-22: *"we
-    need to spend more effort or maybe break the frame here"*). An item carried as "may overturn
+    need to spend more effort or maybe break the frame here"*). It is always asked: a measurement
+    is stated in it, never put in its place, and where the fact that would inform it is costly, the
+    spike or measurement joins the options. An item
+    carried as "may overturn
     `<run>`'s ruling" and a fixed re-raise are the owner's decisions too, never log entries, each
     put with both texts from `lookback.md` written out (`Q1`), so the owner can mark a false match.
   - **Open decisions** a round brought (`open-decisions.md`, O1..On) are settled like any item: one
-    a rule, principle, sibling or check settles is logged; the rest are the owner's.
+    a rule, principle, sibling or check settles is logged, except a diagnosis's easy moves (above);
+    the rest are the owner's.
   - A conflict with a level 1-3 rule makes the item, or the plan, wrong. It is never a question.
   - **Settling asks nothing and records no ruling.** Its log is the agent's decisions; the owner's
     words are collected only by the planning that follows — the questions, the page or the
@@ -347,7 +370,8 @@ flowchart TD
     with a question of if there are any problems"*), which they would revisit if printed logs
     started being summarised away, and on 2026-11-30: *"1 in 3 times the decision log doesn't show
     correctly because the client auto-summarizes"*. An item the owner names at the final summary or
-    on the page comes out of the log and becomes a decision.
+    on the page comes out of the log and becomes a decision; an objection to a side effect the
+    summary reports reopens the answer behind it (item 7).
   - **The final summary is what the owner reads of the log** (owner, 2026-12-01: *"A genuine
     summary ala ez-assess may make more sense if we bother showing anything from the decision log
     to the user. That could be the job of the coherence check, then it would update the final
@@ -366,38 +390,86 @@ flowchart TD
        rerun, and it is recorded and shown again.
     2. **What it reads**: the plan, `owner.md`, `sort.md`, `decisions.md`, `open-decisions.md`, the
        PRINCIPLES in scope and any `docs/rules/`, and `shared.md` — the check's inputs less its
-       `--spec` criteria and measurement indexes, which serve only the check's own questions — and
-       the `owner.md` and `owner-late.md` of the unit's prior runs (`K5`), by path. This lifts for
-       the summary alone the isolation the check keeps, and supersedes in part run
+       `--spec` criteria and measurement indexes, which serve only the check's own questions — this
+       run's `owner-late.md` where a diagnosis wrote one, and the `owner.md` and `owner-late.md` of
+       the unit's prior runs (`K5`), by path. This lifts for the summary alone the isolation the
+       check keeps, and supersedes in part run
        `2026-11-30-field-audit-fresh-eyes`'s "its isolation from other runs' `owner.md` is kept".
     3. **What it selects from**: every decision the agent made, wherever it is logged —
        `decisions.md`, the plan's *decided instead of asked*, and the readings `owner.md` marks as
        the session's — chosen by what would surprise the owner given their rulings (`W`), and said
-       with why, against the ruling it touches.
+       with why, against the ruling it touches. Then this run's own answers: every answer given
+       this run, the owner's typed words and the options they picked, wherever this run records
+       them, `owner-late.md` included; where someone other than the owner answered, the entry says
+       who, and an express default is no answer, being already the session's decision (`M`). For
+       each, a side effect on an earlier run's ruling that was not in front of the owner when they
+       answered. An earlier ruling was in front of them only if the question as recorded quotes or
+       names it, or this run's record shows it before that answer — the record read by kind, the
+       questions and answers wherever this run records them (the session's reading, run
+       `2026-12-07-summary-side-effects-sweep`, of the owner's *"the skill does record the question
+       list as well as my answers"*). A question batch, or a page round, is one moment: a ruling
+       quoted in any question of it was in front of the owner for every answer in it. A question
+       asked in text (`Q1`) is its whole body. What a discussion settled (`Z7`) is part of the
+       record where the owner's own words show they understood it, restating the ruling or a
+       consequence of it (owner, 2026-12-07: *"When I said "references the thing", what it means is
+       demonstrates understanding of the ruling. If the user restates a ruling or a consequence of
+       it, it counts as engaged."*). A generic assent — "yes do this", "sure", "apply the
+       suggestion", "your lean is fine", "go ahead" — is possible disengagement: a ruling only the
+       session's text put to them, a discussion turn or a text question's body, was not in front of
+       them (owner, 2026-12-07: *"Part of the record if the user references the thing, a generic
+       "yes do this", "sure", "apply the suggestion" counts as possible disengagement."*, and *"it
+       does not assure the user was on the same page when they accepted it. They could have skimmed
+       the context but not actually metabolized it."*).
+       Everything else the session did — its reports, the opening summary, the rest of the
+       discussion — counts as skimmed (owner, 2026-12-07: *"Things which happened during the
+       session should be treated as ignored or skimmed by the planning skill's standards."*).
+       Where the answer changes, empties or contradicts such a ruling, or makes it unreachable, in
+       a way their own model would not predict, the summary
+       gives the earlier ruling in its words, when it was given, and what the answer does to it
+       (owner, 2026-12-07: *"the summary also states unexpected side effects of rulings against
+       past rulings which were not in context at the time"*). Never the answer restated, a
+       consequence the question showed, a conflict that was in front of the owner, or a side
+       effect the summary already reports as a decision; most answers have none. A side effect is
+       reported beside the decisions, never in place of one the summary would otherwise report, and
+       `W` orders the prose, so the most surprising thing leads (owner, 2026-12-03: *"should lead
+       with the surprising thing"*).
     4. **Premises.** Each entry it names gets a `rests on:` line (`Q3`) in the agent's reply, below
        the summary and never in its prose, and the agent runs the checks, opening only the files
-       they name. An entry whose premise fails is not summarised as decided: the agent reports it,
+       they name. A decision whose premise fails is not summarised as decided: the agent reports it,
        and the session reopens it as a decision before the summary is shown, as `Q3` drops a failed
-       option. The owner, 2026-12-01, *"Agreed"* to pulling this in, superseding run
-       `2026-11-30-field-audit-fresh-eyes`'s deferral of it.
+       option. A side effect's line checks that the earlier ruling was not in front of the owner
+       (item 3's test) and that the answer does to it what the entry says. A side effect whose
+       premise fails is dropped: it stays only under the recorded checks, blocks nothing and is
+       never reopened, since nobody decided it. The owner, 2026-12-01, *"Agreed"* to pulling this
+       in, superseding run `2026-11-30-field-audit-fresh-eyes`'s deferral of it.
     5. **Its form**: `Z3`'s head form, with no question at its end, then the `rests on:` lines for
        the session, which are recorded, not shown.
        Nothing lists what it left out (owner, 2026-12-01:
        *"might make sense to log the summary instead of what the summary writing agent reports it
        having left out"*).
-    6. **Where it goes.** In `plan.md`, under the run's name line (`C`), its `rests on:` lines
-       directly under it beneath a line marking them as the checks behind it — through the drafter
-       where there is one (`Z9`). In `owner.md`, verbatim with those lines, before it is shown,
-       headed as the session's text so that no later summary and no `ez-assess` run reads it as a
-       ruling; any reply to it is appended when it comes, before executing the plan
-       seals the record (`K3`). A reopened plan's second summary follows the first. A run with
-       nobody to answer writes it to `plan.md` only and puts nothing in `owner.md`; an entry whose
+    6. **Where it goes.** In `plan.md`, under the run's name line (`C`), headed as the session's
+       text with one line telling its reader to build and document from the plan's items, never
+       from the summary's sentences — that reader opens `plan.md` from the paste line and never
+       reads this contract — and its `rests on:` lines directly under it beneath a line marking them
+       as the checks behind it — through the drafter where there is one (`Z9`). In `owner.md`,
+       verbatim with those lines, before it is shown, headed as the session's text so that no later
+       summary and no `ez-assess` run reads it as a ruling; any reply to it is appended when it
+       comes, before executing the plan seals the record (`K3`). A reopened plan's second summary follows the first. A run with
+       nobody to answer writes it to `plan.md` only and puts nothing in `owner.md`; a decision whose
        premise failed goes there as an open decision marked as a failed premise, above the
-       summary's other entries, and the plan is not executed past it until someone answers.
+       summary's heading and outside it, as a plan item, and the plan is not executed past it until
+       someone answers.
     7. **Shown** at the end of the session's message, followed only by the prompt that executes the
        plan in a fresh session (`Z4`), and the message ends the turn. **It is the veto, for every
        owner**, express mode included (`M`): no answer is asked for, and a reply objecting to it is
-       one.
+       one. An objection to a side effect reopens the answer behind it as a decision before the
+       plan executes, put with both rulings' texts (`Q1`); the plan changes, so item 1's rewrite
+       follows. Silence, or a reply that lets it pass, leaves it not ruled on: nothing is marked
+       superseded (`K3`), both rulings stay live, and the plan still executes — the owner's
+       2026-12-03 *"No news against the plan is good news"* governs the plan, not the earlier
+       ruling (owner, 2026-12-07: *"It used to ask for an approval, but really an approval could
+       mean the person skimmed the summary to get the command to run the plan. "Not ruled on" is
+       more honest."*).
   - **On resume, `decisions.md` is kept**: only what changed since — a ruling, a commit touching an
     item's sites, a rule or principle added — is settled again (the skill developer, "Agreed").
   - On input 2 the owner reads every item anyway, so the log is listed in the opening summary's
@@ -415,15 +487,22 @@ flowchart TD
     the questions the answers raised, hide those another answer settled, with the reason, and
     republish to the same page — marks persist. Repeat until nothing is open.
   - **Every round goes into `owner.md` verbatim, with who answered** (the skill developer: *"It is an
-    elicitation tool, everything is recorded into the record"*). The page is a reading surface; the
-    repo is the record. The page is `page.html` in this skill, filled from `decisions.json`.
-  - Either mode: where a decision does not fit multiple choice, or the answers start refining each
-    other, write the answers so far to `owner.md` and move the round back into discussion (the skill developer: *"Some things just can't fit into multiple choice questions. The solution for this
-    is discuss first"*).
+    elicitation tool, everything is recorded into the record"*): each card's question and options
+    beside its answer, as a chat question is (owner, 2026-12-07: *"Card questions and the question
+    log should ideally contain the same thing, so past agents can look at what the user saw and
+    answered."*). The page is a reading surface; the repo is the record. The page is `page.html`
+    in this skill, filled from `decisions.json`, which each republish overwrites; each round's copy
+    is kept in `RECORD` as `decisions-r<n>.json`.
+  - Either mode: where a decision does not fit multiple choice, the answers start refining each
+    other, or the owner answers a question with a question or from a level above it, write the
+    answers so far to `owner.md` and move the round back into discussion (the skill developer:
+    *"Some things just can't fit into multiple choice questions. The solution for this is discuss
+    first"*), opening on what the owner's answer asked.
 
 ## The files
 
 In `RECORD` (`K1`): `findings.md` and `sort.md` on input 2 (`S2`); `decisions.md` (`Z14`), the
-decision log and the decisions left for the owner; `owner.md` (`K3`), with each
+decision log and the decisions left for the owner; `decisions-r<n>.json` (`Z15`), each page
+round's data; `owner.md` (`K3`), with each
 session's questions and rulings under a heading naming the session — a picked option as its label,
 its text marked as not the owner's; `plan.md`; `handoff.md` (`K4`).

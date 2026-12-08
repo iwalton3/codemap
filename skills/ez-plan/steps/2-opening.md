@@ -17,13 +17,18 @@ and waits for the second pass in `steps/3-plan.md`.
    measurement, mark the item *to measure*.
 2. **Decide and log** what is settled at levels 6-8, defect patterns without a level-5 fork,
    arbitrated items without one (a verdict settles only its tie), and items `sort.md` marks as
-   settled by a previous round's ruling — each with what settled it, the level, and its check, red
-   on the claim (`references/shared.md` T1). Name every level-7 change.
+   settled by a previous round's ruling — never a diagnosis's easy move, which step 3 takes — each
+   with what settled it, the level, and its check, red on the claim (`references/shared.md` T1).
+   Name every level-7 change.
 3. **Make a decision for the owner** of each level-5 fork (every option with its cost and what
    depends on it, none the default), anything touching a level-4 rule (marked for who holds it),
-   and anything nothing settles, and every item `sort.md` carries as "may overturn `<run>`'s
+   and anything nothing settles, every easy move a diagnosis wrote to `open-decisions.md`
+   (`references/contract.md` Z14), and every item `sort.md` carries as "may overturn `<run>`'s
    ruling" or as a fixed re-raise. A rule a finding refuted goes first; then, where `sort.md`'s
-   route is over-reification, the frame break, as `references/contract.md` Z14 puts it.
+   route is over-reification, the frame break, as `references/contract.md` Z14 puts it. Any other
+   fork whose deciding fact is cheap to measure is marked *to measure* instead; one whose fact is
+   costly names the gap and carries the spike or measurement as an option (`references/contract.md`
+   Z14). The frame break is always asked: a measurement is stated in it, never put in its place.
 
 Write the result to `RECORD/decisions.md`: the log, by level, then the decisions left. Commit it as
 the record is committed (`references/shared.md` K2).
@@ -77,8 +82,8 @@ is the confirmation, and nothing is applied before it. Land it under `references
 
 | ending | what you do | the choice line's outcome |
 |---|---|---|
-| **Plan here** | quote what the discussion settled into `RECORD/owner.md` as `references/contract.md` Z7 says, under a heading naming this session, then `SKILL_DIR/steps/3-plan.md` from the top, taking *Plan with Artifact* after the second pass where the owner asks for the page | planned here |
+| **Plan here** | quote what the discussion settled into `RECORD/owner.md` as `references/contract.md` Z7 says, under a heading naming it a discussion and this session, then `SKILL_DIR/steps/3-plan.md` from the top, taking *Plan with Artifact* after the second pass where the owner asks for the page | planned here |
 | **Plan later** | quote it into `RECORD/owner.md` the same way (`references/contract.md` Z7), then `SKILL_DIR/steps/3-plan.md`, *The handoff* | handed off |
-| **Ad-hoc fixes**, under Z11 | the commits hold the intent; no `plan.md`, no new record file; offer to write any clear ruling to `owner.md`; stop | `cancelled` |
+| **Ad-hoc fixes**, under Z11 | the commits hold the intent; no `plan.md`, no new record file; offer to write any clear ruling to `owner.md`, under a heading naming the discussion and this session; stop | `cancelled` |
 
 Where the discussion fixed everything there is to fix, nothing is left for a plan: stop.

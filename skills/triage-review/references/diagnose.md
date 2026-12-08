@@ -81,12 +81,23 @@ contract: where a step file disagrees with this file, the step file is the defec
   the answer for a date, at the confirmation for a description; on a spanning run, the windows that
   have a base start at 14.
 
-**Diagnosis questions.** Nodes 15 and 18 ask under the shared question rules
-(`references/shared.md` Q1-Q4) and these of their own: they come after the deposition (`D1`); and
-`owner.md` reaches the lens readers, so **a question must not carry the review's framing** — quoted
-finding text, finding ids, site lists, group names, counts. The owner has not read the findings, so
-the leak is always the question: state cases in the artifact's own terms. `owner.md` is frozen when
-the lens readers launch, because both hold its path.
+**Diagnosis questions.** Node 15 asks under the shared question rules (`references/shared.md`
+Q1-Q4) and these of their own: it comes after the deposition (`D1`); and `owner.md` reaches the
+lens readers, so **a question must not carry the review's framing** — quoted finding text, finding
+ids, site lists, group names, counts. The owner has not read the findings, so the leak is always the
+question: state cases in the artifact's own terms. `owner.md` is frozen when the lens readers
+launch, because both hold its path, until the diagnosis ends. An answer in the diagnosis after the
+launch goes to `owner-late.md`; a later `ez-plan` session's answers go to `owner.md`, under that
+session's own heading.
+
+**Node 18 asks nothing.** The easy moves are written to `RECORD/open-decisions.md`, and the relay
+ends on `/ez-plan --round <RECORD>`, which imports the diagnosis as a round and puts every move to
+the owner: asked, or discussed where it is open-ended, the move back to discussion being `ez-plan`'s
+`Z15` *Either mode*. Owner, 2026-12-07: *"It might honestly be a good idea to save the questions to
+the record and let someone ez-plan the triage in a new session instead, not report the diagnosis
+result and then immediately jump into a picker."* And: *"open-decisions.md makes sense, then the
+triage could just get imported as a round. It would supply the command and the planning skill would
+make sure the questions are asked to the user or a discussion happens if it is open ended."*
 
 ## The document lenses
 

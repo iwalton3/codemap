@@ -69,8 +69,9 @@ been hiding. Read it before you have a candidate.
 
 **`owner-late.md` is the same thing, and everything below applies to it too.** It holds answers
 that arrived after the lens readers launched, so `owner.md` could be frozen with their paths
-already given. You are its only reader: a ruling in it has reached nobody else, and where it
-settles something a lens reading assumed, that gap is yours to catch.
+already given. Among the diagnosis's readers you are its only one — the plan's final summary reads
+it later, for another purpose — so a ruling in it has reached no lens reader, and where it settles
+something a lens reading assumed, that gap is yours to catch.
 
 **Three kinds of sentence are in it, and only one is the criterion.** Rulings — what the thing
 must do, what counts as the same one — settle what they state, and what they leave out is still

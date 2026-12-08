@@ -37,7 +37,7 @@ flowchart TD
   G{{"15 Owner: what it must guarantee"}}
   Y["16 Two blind lens readers"]
   TR["17 Triager writes the report"]
-  M{{"18 Easy moves put to the owner"}}
+  M["18 Easy moves written to the record"]
   E(["19 Stop: nothing applied that the owner did not rule on"])
 
   F --> T
@@ -62,7 +62,8 @@ flowchart TD
 
 Nodes 2 and 3 are `references/shared.md` G1. Questions 3 and 7, and node 4's question on a Claude
 Artifact, are about process; asking them before the deposition does not contaminate it. The only
-questions about the artifact are 15 and 18, under `references/diagnose.md`, *Diagnosis questions*.
+question about the artifact is 15, under `references/diagnose.md`, *Diagnosis questions*; 18 writes
+the easy moves to the record and asks nothing.
 
 ## The rules
 
@@ -212,8 +213,10 @@ sorter, the arbitrator. This skill writes 7's answer verbatim in it, with the ro
 node 4's process question, its `rests on:` line and answer on a versioned Artifact.
 
 **3. The owner's words, verbatim** (`references/shared.md` K3). The lens readers get `owner.md` and
-nothing else of these. Answers after the lens readers launch go in `owner-late.md`; 18's are
-appended to the report as §11. Node 3 is preflight and is written nowhere.
+nothing else of these. Answers after the lens readers launch and before the diagnosis ends go in
+`owner-late.md`; 18's moves go to `open-decisions.md`; `ez-plan` asks them in a later session and
+writes the answers to `owner.md`, whose freeze (`references/diagnose.md`) lasts until the diagnosis
+ends. Node 3 is preflight and is written nowhere.
 
 **4. A deliverable.** `deposition.md` (14), the report (17). The lens readers never see the
 deposition.

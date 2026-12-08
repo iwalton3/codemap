@@ -10,7 +10,7 @@
 `--records` is `RECORD`'s parent directory — `$(git rev-parse --git-common-dir)/triage` for the
 primary, or wherever a `CLAUDE.md` override put it (`references/shared.md` K1), or for a Claude
 Artifact run outside git, the current directory. **Repeat it for `ez-plan`'s store** where a
-`CLAUDE.md` names a destination for `ez-plan`: its plans hold the owner's intent (K5). **In the
+`CLAUDE.md` names a destination for `ez-plan`: its plans' items hold the owner's intent (K5). **In the
 Artifact-outside-git case, and only there, add `--records-undeclared`**: nobody named that
 directory, so only `triage-<date>-<slug>` and `plan-<date>-<slug>` count as runs inside it.
 Everywhere else the directory was named and the flag is omitted — the pack reads the declaration and

@@ -23,12 +23,21 @@ directory.
   - anything marked as the session's decision or the session's reading of an answer;
   - anything the owner "answered next without objecting" to;
   - express-mode defaults;
-  - anything an errata section says is not the owner's.
-- A superseded ruling gives way to what replaced it.
-- The question texts are context the owner read, and you may use them as such.
+  - anything an errata section says is not the owner's;
+  - a generic assent ("yes do this", "sure", "apply the suggestion", "your lean is fine", "go
+    ahead") to a question the record marks as asked in text, or in a discussion the record heads as
+    one, unless the owner's own words there restate the ruling or a consequence of it.
+- A superseded ruling gives way to what replaced it, but a ruling is superseded only where the
+  record marks it so: a ruling marked superseded, an errata saying so, or the owner's words saying
+  that one ruling replaces another. A later ruling that contradicts an earlier one supersedes
+  nothing by itself: keep both as rulings, and note under each that they contradict.
+- The question texts are context the owner read, except a question asked in text that drew only
+  a generic assent, and you may use them as such.
 
 **Write `<FDIR>/rulings-filtered.md`** with two lists:
-- **Rulings:** each one quoted or closely paraphrased, with its record and the date.
+- **Rulings:** each one quoted or closely paraphrased, with its record and the date. Tag a
+  picked "(Recommended)" option *recommended*, and *recommended, express* where its run's records
+  carry the mark "express mode, not asked".
 - **Not rulings:** each item filtered out, with its record and the reason.
 
 Return a 3-line summary.

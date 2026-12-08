@@ -1,8 +1,10 @@
 # Verifier
 
 One verifier per run (`rules.md` R3). The session fills in `<IN>` (the verifier's own directory,
-`rules.md` R0), `<CHANGE>`, `<WORKTREE>` and `<REPORTS>` (the labels of the reports in `<IN>`:
-`report` for a full run, `note` for a short note).
+`rules.md` R0), `<CHANGE>`, `<WORKTREE>`, `<REPORTS>` (the labels of the reports in `<IN>`:
+`report` for a full run, `note` for a short note) and `<NOTE-FILTER>` (on a short note, the bullet
+of `prompts/short-note.md` that begins "decisions in the change that the owner did not make",
+verbatim; on a full report, "none").
 
 ---
 
@@ -15,16 +17,19 @@ there. The diff, with records excluded, is in `<IN>/code.diff`.
 
 **Reports:** <REPORTS>, as `<IN>/<label>.md`, each with `<IN>/<label>-evidence.md` giving the
 source of each claim. Read only `<IN>` and records under the worktree that an evidence file cites.
-`<IN>/rulings-filtered.md` lists the owner's rulings and what was filtered out of them; the records
-they came from are in `<IN>/rulings/`.
+On a full report, `<IN>/rulings-filtered.md` lists the owner's rulings and what was filtered out of
+them; the records they came from are in `<IN>/rulings/`.
 
 For each report separately:
 - Break the report into its factual claims: code behaviour, what is or is not tested, what the
   records say, and who decided what.
 - Check every claim against the code at head and against the evidence.
-- **Check who-decided-what claims against every record in `<IN>/rulings/` and `<IN>/records/`,
-  not only the ones cited.** A claim that something "never reached the owner" is wrong if any
-  question touched it. Say which question, and what exactly went unasked.
+- **Check who-decided-what claims against `<IN>/rulings-filtered.md`** (`rules.md` B4): what it
+  lists as rulings the owner chose, and what it lists as not rulings — a generic assent among
+  them — they did not. On a short note, which filters for itself (`rules.md` B4), check them
+  instead against the note's own list, given here: <NOTE-FILTER>. Check what was put to the owner,
+  and when, against every record in `<IN>/rulings/` and `<IN>/records/`, not only the ones cited.
+  Say which record, and what exactly went unasked.
 - Rate each claim **correct**, **partly correct** (say what is off and what the confirmed version
   is), **wrong** (say what is true), or **unverifiable**.
 - Flag any claim that is technically correct but would mislead a sign-off, especially in the

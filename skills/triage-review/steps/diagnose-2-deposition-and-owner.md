@@ -59,8 +59,9 @@ has gone unanswered, and a criterion has arrived in the third exchange. Put each
 like the one above, and record the question and the answer in `owner.md`, both verbatim. The
 deposition stays as it was written.
 
-**`owner.md` is frozen the moment the lens readers launch.** A later answer goes to
-`RECORD/owner-late.md`, which the triager alone reads.
+**`owner.md` is frozen the moment the lens readers launch, until the diagnosis ends.** An answer
+after the launch and before the diagnosis ends goes to `RECORD/owner-late.md`, which the triager
+reads, and so does the plan's final summary (`references/diagnose.md`, *Diagnosis questions*).
 
 If they decline, are not around or do not know, say so and carry on. That is a finding in
 itself — the criterion may not be written or held anywhere yet — and it points at what would

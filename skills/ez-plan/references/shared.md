@@ -27,25 +27,25 @@ add up, or is missing from what the owner is holding. It binds everywhere, a dis
 - **Where the owner cannot answer, that is the finding**: say what would settle it — the real
   system, a reference, a measurement, whoever holds it.
 - **Never fill the gap with your own reading.**
-- **W. What would surprise the owner, given their rulings,** chooses what they read first and
-  last: an opening's head and the close (`ez-plan`'s `Z3`), the route question's candidates
+- **W. What would surprise the owner, given their rulings,** chooses what they read first and last:
+  an opening's head and the close (`ez-plan`'s `Z3`), the route question's candidates
   (`triage-review`'s `R4`), the `rests on:` selection (`Q3`) and the plan's final summary
   (`ez-plan`'s `Z14`). Their rulings are this run's `owner.md`, the PRINCIPLES in scope and the
   unit's goal (`ez-plan`'s `Z4` and `Z10`, `M` item 3); at the final summary, and only there, also
-  the unit's prior runs' `owner.md` and `owner-late.md` (`K5`). The owner, 2026-12-01: *"it can read
-  all the past rulings and write the summary"*, and of reading them at the other sites: *"Agreed,
-  reading past rulings earlier would be contamination."* What their own
-  model already predicts costs them nothing to skip. The test is never written into the text: no
+  this run's `owner-late.md` and the unit's prior runs' `owner.md` and `owner-late.md` (`K5`). The
+  owner, 2026-12-01: *"it can read all the past rulings and write the summary"*, and of reading them
+  at the other sites: *"Agreed, reading past rulings earlier would be contamination."* What their
+  own model already predicts costs them nothing to skip. The test is never written into the text: no
   heading, label or lead-in names it, and what it chose comes first in its own words (owner,
   2026-12-03: *""Thing that would surprise you" and similar verbiage doesn't need to be used in the
   summary reports or choices, it makes them more wordy and should lead with the surprising
   thing."*). A principle, applied by judgement, and the sites that apply it cite it here rather than
-  restate it. The owner, 2026-12-01: *"The key
-  consideration is: "What would surprise the user, given their rulings?" That, in my mind, is the
-  point of most leverage."*, and of replaying a puzzle game: *"**What I remembered was the
-  counterintuitive bits and the nudges needed to solve the puzzle that intuition couldn't find.**
-  The challenge with human-ai collaboration is it is hard for the agent to predict what the user
-  will find counter-intuitive. To some degree, it involves modelling the human not just the task."*
+  restate it. The owner, 2026-12-01: *"The key consideration is: "What would surprise the user,
+  given their rulings?" That, in my mind, is the point of most leverage."*, and of replaying a
+  puzzle game: *"**What I remembered was the counterintuitive bits and the nudges needed to solve
+  the puzzle that intuition couldn't find.** The challenge with human-ai collaboration is it is hard
+  for the agent to predict what the user will find counter-intuitive. To some degree, it involves
+  modelling the human not just the task."*
 
 **What they run on.** Code, and prose artifacts exported from Claude Code — plans of action and
 skills — in a git repository; and versioned Artifacts, which are versioned but not in git. Anything
@@ -255,6 +255,27 @@ discussion included. How questions are drafted and batched is each skill's own.
   question and every item it refers to written out, never introduced as an agent's ("the
   drafter's", "the triager's"), and never sending the owner to an agent's output or a file. Opening
   an agent's output discards the pending batch of questions.
+  - **On a picker** (interim, while the phone app's picker covers the message above it; owner,
+    2026-12-06: *"Content not in a question is at risk of getting summarized away by the harness.
+    Content in a question above about a sentence or so covers up the next before it, and forces me
+    to pick between dismissing the question or answering without context."*), three cases (owner,
+    2026-12-07, narrowing its earlier *"Pickers only need to be short when there is actually
+    context above them the user might want to read ... Otherwise, detailed questions are
+    desired."*):
+    - **The opening's "how should this be planned?"** is always short, so it never covers the
+      summary above it.
+    - **A set of questions whose context is too large for a picker:** ask them in text, not with
+      a picker. They keep their options; only the picker goes, so this is not `ez-plan`'s `Z15`
+      move back to discussion. The whole text is then the question, recorded verbatim, marked as
+      asked in text, wherever that question is recorded, because the owner has to read it to
+      answer; a generic reply to it ("yes do this", "sure", "apply the suggestion") is still
+      possible disengagement (`ez-plan`'s `Z14`).
+    - **Any other question** is unchanged (owner, 2026-12-07: *"No change to standalone
+      questions."*): a question with context above it that the owner may want to read is short;
+      otherwise a detailed question is wanted.
+
+    And *"if I cancel out of a question that had context before it, restate the question and allow
+    me to answer in text, until the problem gets fixed."*
 - **Q2. The claim check** is a principle, not a rule: where you are enumerating scripted edge
   cases — what a command shows, what a file says, what the machinery does — ask how the owner would
   approach or describe it, and put it that way. Two instances follow from it: a claim a question
@@ -266,7 +287,11 @@ discussion included. How questions are drafted and batched is each skill's own.
   holds before offering it, and drop the ones that don't. The owner rules on requirements or
   intuition, not on implementation details that could conflict downstream, so pitch questions at
   that altitude, and do not put an edge case in a form whose answer will later be read as an
-  invariant.
+  invariant. A question that shows cases states the rule for the normal case first, then where it
+  breaks down (owner, 2026-12-06: *"Edge cases are hard for me to process alone, I need the
+  positive/general frame first and where it breaks down. Mentally, think if an edge case as
+  subtracting from a shape, if no shape exists before subtracting, the edge case just flags as
+  'something is broken, but am unsure of the full picture'."*).
   - **`rests on:`** is how a premise is verified. Before a question is shown whose recommendation
     or options rest on facts — the route question, `ez-plan`'s timing and goal questions (`Z10`)
     and a page's cards included, a process picker such as `ez-plan`'s opening (`Z5`) not — a
@@ -274,8 +299,9 @@ discussion included. How questions are drafted and batched is each skill's own.
     that would remove an option where none is recommended, first any the owner's rulings would lead
     them to assume otherwise (`W`); each with the command or source that checks it. They are run,
     and an option whose premise fails is dropped or rewritten. The line is recorded with the
-    question wherever that question is recorded — `owner.md` (`K3`), a round's `sort.md`, a
-    report — and a question recorded nowhere has its line run and recorded nowhere. No rule lists
+    question wherever that question is recorded — `owner.md` (`K3`), a round's `sort.md`,
+    `open-decisions.md` — and a question recorded nowhere has its line run and recorded nowhere. No
+    rule lists
     which question goes where (owner, 2026-12-01, of a list that missed two questions in one round:
     *"I think this is fine"*). Where that record reaches a blind reader, as the diagnosis route's
     `owner.md` reaches the lens readers, the line names its facts in the artifact's terms and its
@@ -283,6 +309,10 @@ discussion included. How questions are drafted and batched is each skill's own.
     was written; the lens readers are given neither file. The owner, 2026-12-01: *"A reminder to
     check the load bearing high stakes facts of questions between logging them to the record and
     showing them to the user might help."*
+    Where a ruling the question rests on names a reference outside the work ("like a regular
+    input", "what other frameworks do"), a probe of that reference is one of the facts (owner,
+    2026-12-07, applying two incidents' candidate: in both, the reference the owner named
+    settled the question in one exchange once it was consulted).
 - **Q4. What is deployed** is a fact, not a question, where a `CLAUDE.md` in scope states for a
   repository what counts as deployed, in a line such as `Deployed means: merged into prod` or
   `Deployed means: a release tag`. Before a question or an option rests on whether a change is live
@@ -361,8 +391,8 @@ discussion included. How questions are drafted and batched is each skill's own.
   `plan-<date>-<slug>` in the one place nobody did, the current directory of an Artifact run outside
   git. From each prior run: `sort.md`, `owner.md`, `owner-late.md`, `plan.md` and `deposition.md` —
   never `findings.md`, `clusters.md`, `sort-a.md`, `sort-b.md`, `arbitration.md`, `lookback.md` or
-  `lens-*.md`. A plan holds the owner's intent, which is what turns an apparent assumption into a
-  ruling.
+  `lens-*.md`. A plan's items hold the owner's intent, which is what turns an apparent assumption
+  into a ruling; its final summary, headed as the session's text, does not.
   - **The previous round** is the latest earlier `triage-review` run in these stores whose round
     section names the same logical unit of work (`S2`) — the owner's words (2026-10-22): *"The last
     round targeting the same logical unit of work."* An `ez-plan` run on a todo list is not a round.

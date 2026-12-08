@@ -6,6 +6,9 @@
 > - the sorted items: `<RECORD>/sort.md`
 > - what was decided without the owner and what was put to them: `<RECORD>/decisions.md`
 > - open decisions the round brought: `<RECORD>/open-decisions.md, or "none">`
+> - the frame a diagnosis set, where `open-decisions.md` holds its easy moves: `<the report's §2,
+>   §3, the opening of §5 and the three kill conditions, verbatim, or "none">` — the frame the
+>   round's items and the easy moves are planned under, as one whole picture
 > - every ruling behind them, verbatim: `<RECORD>/owner.md`
 > - what has already landed: `<what landed, or "nothing">`
 > - any written criterion the plan is drafted and checked against: `<each --spec path its member
@@ -32,4 +35,5 @@
 > **Return** your open choices as draft questions, each with your reading. The session asks them;
 > you do not. It sends you the answers with `SendMessage`, and **you revise the plan yourself**.
 > After the coherence check it also sends you the final summary and its `rests on:` lines, to put
-> under the plan's run line as `SKILL_DIR/references/contract.md` Z14 item 6 says.
+> under the plan's run line, headed as the session's text, as `SKILL_DIR/references/contract.md`
+> Z14 item 6 says.

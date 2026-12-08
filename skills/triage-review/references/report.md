@@ -4,8 +4,7 @@ One file, two audiences, never split. A lead version and a practitioner version 
 silently before: by the time anybody noticed there were two files, one of them had lost the
 pinned commit and the escalation.
 
-Sections in this order. Skip none; a section with nothing in it says so in a line. The
-relaying session later appends a §11, the owner's answers verbatim; you do not write it.
+Sections in this order. Skip none; a section with nothing in it says so in a line.
 
 ---
 

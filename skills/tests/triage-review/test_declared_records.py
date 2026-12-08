@@ -118,8 +118,9 @@ class BothLocationsAreSearched(RepoCase):
 
 
 class EzPlansRecordsAreSearched(RepoCase):
-    """references/shared.md K5: a plan holds the owner's intent, which is what turns an apparent
-    assumption into a ruling, so a diagnosis must find ez-plan's runs as well as triage-review's."""
+    """references/shared.md K5: a plan's items hold the owner's intent, which is what turns an
+    apparent assumption into a ruling, so a diagnosis must find ez-plan's runs as well as
+    triage-review's."""
 
     def run_pack(self, *records):
         self.repo.commit("base", {"app.py": "x = 1\n"})

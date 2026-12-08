@@ -55,7 +55,9 @@ form. Read both before step 1. `SKILL_DIR` is the absolute base directory the sk
      `reader/out2`. Copy its report and evidence into `verify/revision/`, launch the verifier on
      the revision, and apply its ratings.
    - Go to step 9.
-8. **Short note** (`N`). Launch `prompts/short-note.md` on `note/`, then the verifier on the note,
-   and apply its ratings.
+8. **Short note** (`N`). Launch `prompts/short-note.md` on `note/`. Copy the note and evidence into
+   `verify/` as `note.md` and `note-evidence.md`, the label being `note`. Launch the verifier on
+   `verify/`, `<NOTE-FILTER>` filled from `short-note.md` (`prompts/verifier.md`), and apply its
+   ratings.
 9. **Deliver** (`K2`). Publish the report or the note and nothing else from the run. Copy the run's
    files into `RECORD`.

@@ -349,8 +349,8 @@ def record_dirs(records, reports):
     """Every directory that may hold this project's run directories, most specific first.
 
     `records` is every declared store: triage-review's, and ez-plan's where a CLAUDE.md names one.
-    A plan holds the owner's intent, so a later diagnosis that missed ez-plan's store would read a
-    ruling as an assumption (references/shared.md K5).
+    A plan's items hold the owner's intent, so a later diagnosis that missed ez-plan's store would
+    read a ruling as an assumption (references/shared.md K5).
 
     Both the overrides and the defaults, because a project that moves the destination cannot
     migrate its existing runs in the same act -- the CLAUDE.md line lands in a pull request and

@@ -33,7 +33,11 @@ Use no `gh` or web, and read no other directory.
 - Everything the change does that matters for sign-off.
 - The decision-log items and agent decisions that shaped the change.
 - The consequences downstream of the owner's rulings that the ruling's question never put in front
-  of the owner.
+  of the owner, and every consequence downstream of a ruling tagged *recommended* (a picked
+  "(Recommended)" option), shown or not. Where a change rests on one tagged *recommended,
+  express*, say so: it follows a pick made while skimming, not a confirmed intent.
+- Any two rulings that contradict each other with neither marked superseded: a conflict, both
+  quoted, neither governing.
 
 Verify each item against the code at head.
 

@@ -35,8 +35,8 @@ decisions the session was already carrying when the review came in — lingering
 findings: they are copied into the record, never sorted, and handed to `ez-plan` with the round,
 which settles them with the rest (the skill developer: *"If an agent runs a review with findings and
 also had open lingering decisions, it would be useful to be able to feed both of those through to
-the planning phase"*). On the diagnosis route the relay names them and the `/ez-plan --round`
-command that plans them. Resuming a plan is `ez-plan --resume`, not an argument here.
+the planning phase"*). On the diagnosis route they wait in `RECORD/open-decisions.md` with the
+diagnosis's easy moves, and the relay ends on the `/ez-plan --round` command that plans them. Resuming a plan is `ez-plan --resume`, not an argument here.
 
 The work is a **unit** of one or more repositories, established at step 1 (`references/shared.md`
 U); the skill runs from its **primary** member. `REPO` is a member's repository root: where a step

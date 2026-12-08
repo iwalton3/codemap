@@ -5,7 +5,7 @@ question nobody asked, the move nobody made, the requirement nobody wrote down â
 The answer usually sits one level above the findings: what the thing is for, its concepts, its
 rules, its sites, and the top level is the one most often never written down. The output is a
 report that puts enough of the shape in front of the owner that, between you, it can be named, and
-the easy moves put to them as choices.
+the easy moves written to the record, for `/ez-plan` to put to them.
 
 Read `SKILL_DIR/references/diagnose.md` now: the rules this route runs under.
 

@@ -15,12 +15,18 @@ coherence check (`references/contract.md` Z14). Under express mode, the goal is 
 conversation, the one before `/ez-plan` ran included (`references/contract.md` Z9) — clearly and
 unambiguously ruled it.
 
+A fork's deciding fact that is cheap to measure is measured and stated, not asked; a costly one is
+named, with the spike or measurement offered as an option (`references/contract.md` Z14). The frame
+break is always asked, with any measurement stated in it.
+
 Draft the batch, check it against Z10's four checks and `references/shared.md` Q1-Q4, write the
 `rests on:` line of each question whose recommendation or options rest on facts and run its checks
 (`references/shared.md` Q3), then ask with `AskUserQuestion` (in shared mode, `references/codemap-workflow.md` *Asking* says
-how the answer is recorded), at most four per call, the ones that shape the plan first. Each option carries its consequences and what choosing it covers up. Write
-every question, its line and its answer verbatim to `RECORD/owner.md`, and say what you decided
-instead of asking.
+how the answer is recorded), at most four per call, the ones that shape the plan first — or, where
+their context is too large for a picker, ask them in text, and the whole text is the question,
+recorded marked as asked in text (`references/shared.md` Q1). Each option carries its consequences and
+what choosing it covers up. Write every question, its line and its answer verbatim to
+`RECORD/owner.md`, and say what you decided instead of asking.
 
 ## Plan with Artifact
 
@@ -35,14 +41,17 @@ the JSON as a supporting file and `capabilities: {db: {}, user: {}}`. The page o
 ladder position, then consequence, nests dependents under what they depend on, and keeps the log
 collapsed below with a *Problem* button per item. Change the page only where a run shows it wrong.
 Before it is published, each card and question card has its `rests on:` line written to
-`RECORD/owner.md` and its checks run (`references/shared.md` Q3).
+`RECORD/owner.md` and its checks run (`references/shared.md` Q3), and the JSON is copied to
+`RECORD/decisions-r<n>.json`, `<n>` its `round`: the page fetches it as `decisions.json`, which
+each republish overwrites, so the copy is what keeps each round's page recoverable.
 
 **Yield while it is open**, and talk about it when asked. Marks land in the page's `marks/<id>`
 documents. When the owner says the pass is done: read the
 marks with `ArtifactData`, resolve each `by` (the id `data/users/me` resolves to is the owner, whom
 `profiles` does not list; any other id by its `profiles` action), and write the round to
-`RECORD/owner.md` verbatim — the option picked by its label, the owner's words, and who answered
-(the *Answering for* box where it is filled). A logged item marked a problem becomes a decision.
+`RECORD/owner.md` verbatim, as chat questions are — each card's question and options, the option
+picked by its label, the owner's words, and who answered (the *Answering for* box where it is
+filled). A logged item marked a problem becomes a decision.
 Then add what the answers raised, hide what another answer settled with the reason in `hidden`,
 raise `round`, and republish to the same page; marks persist. When nothing is open, go on to the
 plan.
@@ -92,15 +101,20 @@ its `rests on:` line written and its checks run first (`references/shared.md` Q3
 
 **Then the final summary** (`references/contract.md` Z14). Once its fixes are applied, or at once
 on a null report, `SendMessage` the same coherence agent the second message in
-`SKILL_DIR/prompts/coherence.md`, its bracket filled with the `owner.md` and `owner-late.md` paths
-of the unit's prior runs (`references/shared.md` K5) — or, where it last ran more than about five
+`SKILL_DIR/prompts/coherence.md`, its brackets filled with the `owner.md` and `owner-late.md` paths
+of the unit's prior runs (`references/shared.md` K5) and this run's `RECORD/owner-late.md`, where a
+diagnosis wrote one — or, where it last ran more than about five
 minutes ago and you judge a fresh agent cheaper, launch one (the Delegate Model) with the prompt's standalone
 form. It writes the final summary — what would surprise the owner given their rulings
-(`references/shared.md` W) — with a `rests on:` line for each entry it names, checks it has run
-(`references/shared.md` Q3). Reopen as a decision any entry it reports failed before anything is
-shown. Place and record it as `references/contract.md` Z14 item 6 says: in `plan.md` under the
-run's name line, through the drafter where there is one, and verbatim in `RECORD/owner.md`, headed
-as your text. Show the plan to the owner with the final summary at the end of your message, then
+(`references/shared.md` W), and any side effect of this run's answers on an earlier ruling that
+was not in front of the owner (`references/contract.md` Z14 item 3) — with a `rests on:` line for
+each entry it names, checks it has run
+(`references/shared.md` Q3). Reopen as a decision any decision it reports failed before anything
+is shown; a side effect it reports failed is dropped (`references/contract.md` Z14 item 4). Place
+and record it as `references/contract.md` Z14 item 6 says: in `plan.md` under the
+run's name line, headed as your text with the line telling its reader to build from the plan's
+items, through the drafter where there is one, and verbatim in `RECORD/owner.md`, headed as your
+text. Show the plan to the owner with the final summary at the end of your message, then
 the prompt that executes it (*Executing in a fresh session*, below); ask nothing, complete the
 choice line (`references/contract.md` Z8), and **stop**: this is the veto for every owner, express
 mode included (`references/shared.md` M). Write any reply to `RECORD/owner.md` when it comes. If the plan changes

@@ -40,7 +40,7 @@ instead of returning a decision, answer it once with `SendMessage` to the same a
 restart with a fresh one and do not run a second triager: two readings of the evidence are
 what you want, two frames arbitrating the recovery are the failure this skill exists to end.
 
-## Phase 4 — Relay the void, then put the easy moves to the user
+## Phase 4 — Relay the void, then write the easy moves to the record
 
 Everything you put in front of them should be something they can mark wrong or dismiss in a
 sentence, not a reading to approve: an incomplete statement that looks whole gets approved as
@@ -66,20 +66,29 @@ belief-versus-record section. Give the user:
 **The report is produced every time.** It is the output of this skill and it does not depend
 on anything below.
 
-**Then put the easy moves to them**, where there are any, with `AskUserQuestion`. An easy move
-is a question with a small set of concrete answers where naming the answer unblocks the work:
-the decision in §3 when it has genuinely forked, and the questions in §10 that the owner alone
-can settle. Up to four, each with the options and their costs, and your recommendation first and
-marked as such where the fork is genuine, carrying its downsides and what choosing it covers up:
-the recommended option is the one most likely to fit their intuition while incomplete.
-Each is written out in full in the question's own text, not the message above it — the fork or
-the §10 question itself, not its section number, and never as the triager's — because opening the triager's output discards the
-pending questions, and answering should not need the report open (`references/shared.md` Q1).
-Each gets its `rests on:` line, in the artifact's terms, and its checks are run before it is shown
-(`references/shared.md` Q3); the check commands go to `RECORD/sort.md` under the round.
-A fork put as a choice is answered in one exchange; the same fork in
+**Then write the easy moves to the record**, where there are any, for `/ez-plan --round
+<RECORD>` to put to the owner in a later session (`references/diagnose.md`, *Diagnosis
+questions*). They go into `RECORD/open-decisions.md`, appended under a heading `## The
+diagnosis's easy moves (<report path>)`, numbered on from the last O-number `--decisions` wrote
+there (`steps/1-blame.md`), or from O1 where there is none. An easy move is a question with a
+small set of concrete answers where naming the answer unblocks the work: the decision in §3 when it
+has genuinely forked, and the questions in §10 that the owner alone can settle. Up to four, each
+with the options and their costs. Each gets its `rests on:` line, written with the move, in the
+artifact's terms, and its checks are run now (`references/shared.md` Q3); the check commands go to
+`RECORD/sort.md` under the round. Each is written out in full — the fork or the §10 question
+itself, not its section number, and never as the triager's — so that answering never needs the
+report open (`references/shared.md` Q1). Where the fork is genuine, give your recommendation,
+marked as your reading and not an option label, with its downsides and what choosing it covers up:
+once imported, `ez-plan` puts a level-5 fork with none the default (its `Z14`). A move from a §10
+question that is also a disagreement in `sort.md` names the sort item it comes from, so `ez-plan`
+settles the two as one decision.
+
+**Nothing is asked or applied in this session: the moves wait for `/ez-plan`.** Whether the
+triage is right is the owner's call; the evidence is in the file so they can check it, and the
+commands are there to re-run. A fork put as a choice is answered in one exchange; the same fork in
 prose gets deferred, and the option that happens by default is always the one that resumes the
-loop.
+loop. That is why the moves are drafted as choices, and the relay's closing line (below) is the
+only guard against their deferral.
 
 **Where there is no easy move, say so and do not manufacture one.** That is not a failure of
 the run. The hard case is precisely the one where the move is unavailable to you for want of
@@ -89,17 +98,6 @@ large diff after several rounds — or unavailable to both of you so far. In tha
 you, it can be named, or that you can say what would find it out.
 Three invented options are worse than one honest sentence, because they imply the analysis got
 further than it did and they spend the attention that was going to go on §2.
-
-**Do not apply the answer in this session.** A choice is not an instruction to begin: relay
-what they picked, hand on the envelope, and stop. Whether the triage is right is the user's
-call, the evidence is in the file so they can check it, and the commands are there to re-run.
-
-**Append the exchange to the report as §11, and nothing else.** Each question, its `rests on:`
-line and its answer, verbatim; the line's check commands stay in `sort.md`. A picked option is
-recorded as its label with the option text marked as yours: it is
-your sentence with their click on it, not their words. No reading of the answers against §5 and
-no hypothesis labelled as one — a hypothesis appended here has been ratified as a requirement
-anyway.
 
 Two things to say plainly in the relay, both of which are easy to get wrong in your own
 favour:
@@ -115,8 +113,10 @@ favour:
   units and are distorted in different directions; a single percentage quoted to a lead gets
   quoted back forever.
 
-**Where `RECORD/open-decisions.md` exists**, end the relay by naming it: the open decisions this
-run was given wait there, and `/ez-plan --round <RECORD>` plans them, in a later session, with the
-round (the skill developer, agreeing to exactly this).
+**End the relay on the record** whenever a move or a `--decisions` item exists: name
+`RECORD/open-decisions.md` and the command `/ez-plan --round <RECORD>`, to run after `/clear`. The
+moves and the open decisions this run was given wait there, and that session plans them with the
+round (the skill developer, agreeing to exactly this for the open decisions, and later for the
+moves).
 
 This is the last step.

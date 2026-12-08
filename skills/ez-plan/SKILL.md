@@ -11,6 +11,12 @@ to the owner at the altitude they rule at, with the consequences worked out; and
 checked plan from both. **It does not execute the plan,
 and it never reviews its own work.**
 
+What it writes for the owner is **prior repair**, as `ez-assess`'s reports are (its P1). The
+owner's model of the work is grounded only through agents and manual testing: usually right about
+intent, sometimes wrong about what is built or what the world is. So every summary says what *is*
+before asking what *should be*, leads with what that model would not predict (`references/shared.md`
+W), and checks the facts it rests on before the owner reads them (Q3).
+
 `references/contract.md` is this skill's contract and `references/shared.md` the rules it shares
 with `triage-review`; the steps cite both by rule ID. Where a step disagrees with either, the
 step is the defect. **Run under Codex**, read `references/shared.md` X1-X2 before step 1: launches use the
@@ -25,12 +31,14 @@ where questions go and independent verification.
 user's currently selected model, unless that model is Fable; then use Opus. On Codex it is the
 latest GPT Sol model, not Astra unless the user explicitly asks for it.
 
-**On `--round`, don't read `references/shared.md` a second time.** `triage-review` already read its
-own copy in this session, and the two are identical. Cite that read, unless it survives only in a
-compaction summary; then read this one.
+**On a `--round` handed over in this session, don't read `references/shared.md` a second time.**
+`triage-review` already read its own copy, and the two are identical. Cite that read, unless it
+survives only in a compaction summary; then read this one. On a `--round` a diagnosis relay named
+for a later session, nothing has read it yet: read it.
 
 **The input** (`references/contract.md` Z1) is exactly one of: `--resume <handoff.md>`; `--round
-<RECORD>`, which `/triage-review` passes when it hands a round over in the same session; or anything
+<RECORD>`, which `/triage-review` passes when it hands a round over in the same session, or which is
+named in a diagnosis relay for a later one; or anything
 else — a path, pasted text, or nothing, meaning what this session already holds — as a todo list or
 the session's items. `--spec` is a written criterion the plan is drafted and checked against, never
 a source of plan items.

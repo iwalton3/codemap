@@ -14,7 +14,12 @@ Read the arguments (`references/contract.md` Z1):
 - **`--round <RECORD>`** — a round `/triage-review` sorted and handed over in this session, or named
   in a diagnosis relay for a later one. Read `RECORD/sort.md`, `RECORD/owner.md`, and
   `RECORD/open-decisions.md` and `RECORD/lookback.md` where they exist, and every `--spec` path
-  passed with it. The unit is `sort.md`'s round section.
+  passed with it. The unit is `sort.md`'s round section. `open-decisions.md` may hold the easy
+  moves a diagnosis wrote, each drafted with its `rests on:` line, under a heading naming the
+  report: read the report's §2, §3, the opening of §5 and the three kill conditions, never the
+  whole file, as the frame the round's items are planned under, and judge nothing in them. The
+  moves are open decisions, planned with the `sort.md` items as one whole picture under that frame
+  (`references/contract.md` Z1, Z14).
 - **Anything else** — a todo list, the session's items, or diffuse context. Establish the unit from
   the work and say it (`references/shared.md` U), with the logical unit of work — a branch, a
   ticket or a feature group — said the same way, correctable and not a question
