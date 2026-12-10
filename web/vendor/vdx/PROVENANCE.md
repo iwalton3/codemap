@@ -8,6 +8,8 @@
 
 _2026-07-15 re-vendor: framework.js + router.js updated with fixes for dynamic-SVG namespace and router :param* binding (see BUG-REPORT-from-codemap.RESPONSE.md)._
 
+_2026-12-10 re-vendor: framework.js + router.js and both `.d.ts` from vdx-web v1.3.0 (`d94f19df`, public main). sha256: framework.js `acc4d6c80055300a540725c577006dd385bd4197f5e4e9186a4c6c8741277f15`, router.js `81b67e6add80ab79d516a2e00605bd1d8893734873764076beea4801bb2f19bf`._
+
 ## Type declarations
 
 `framework.d.ts` / `router.d.ts` are copied from `/working/vdx-web/lib/` (the
@@ -17,9 +19,10 @@ anything for the app — see `web/tsconfig.json`.
 They describe `lib/`, not the `dist/` bundle, so re-check the two after any
 re-vendor. As of this copy nothing the `.d.ts` declares is missing from the
 bundle (the failure that would matter: an import that compiles and is undefined
-at runtime). Ten bundle exports are untyped — `contain`, `createRoot`,
+at runtime). Twelve bundle exports are untyped — `contain`, `createRoot`,
 `flushEffects`, `setEffectErrorHandler`, `clearTemplateCache` and the `isX`
-guards — all optimizer-facing, none imported by this app.
+guards, all optimizer-facing, plus `boolProp` and `STATE_FIELD` — none imported
+by this app.
 
 The framework's own template lint covers the string-form bindings TypeScript
 treats as opaque text. **It runs in the e2e suite** (`src/e2e/vdx-lint.e2e.ts`),
