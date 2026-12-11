@@ -38,6 +38,9 @@ export const requestLog = (agentId: string, sessionId: string) => [
   { type: "api-request-shape", agentId, sessionId, shapeHash: "h0", timestamp: new Date().toISOString(), version: "2.1.303", shape: {} },
   { type: "api-request-blob", agentId, sessionId, hash: "b0", message: { role: "user", content: [] } },
   { type: "api-request", agentId, sessionId, id: "r0", timestamp: new Date().toISOString(), version: "2.1.303", shapeHash: "h0", params: {}, tail: [], keep: 0 },
+  // Since 2026-11-20 at the latest (measured 2026-12-10 on 2.1.341): per-tool-call bookkeeping, no message content.
+  { type: "data-flow-records", v: 1, agentId, sessionId, records: [] },
+  { type: "data-flow-records", v: 1, agentId, sessionId, records: [{ tool_name: "Read", tool_use_id: "toolu_0", web: [[1, 0, 1]] }] },
 ];
 
 /**

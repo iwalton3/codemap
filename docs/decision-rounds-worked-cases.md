@@ -1260,6 +1260,11 @@ Measured on this machine's own transcripts, for P1.4's two channels the ruling d
   so it could make a stronger fork check, but it is unused: the format is undocumented and
   content-addressed. `src/e2e/transcript-drift.e2e.ts` runs `readReader` on the newest real
   transcript, so the next harness change fails the suite instead of every verifier.
+  The next one came: `data-flow-records` (per-tool-call bookkeeping — `tool_name`, `tool_use_id`, a
+  flag matrix; no message content), in every subagent transcript since 2026-11-20 at the latest,
+  measured 2026-12-10 on 2.1.341, now skipped the same way. The drift e2e caught it on arrival and
+  was read as a pre-existing flake for three weeks, during which every subagent reader on a current
+  harness was refused. A red drift test is a broken verifier, not a flaky test.
 
 ### What a reader's own MCP call leaves — measured 2026-09-24 (Codex-round Step 6)
 
