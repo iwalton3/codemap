@@ -399,7 +399,7 @@ test("2a: a request on a sort from before stakes is answered with a note, and fr
     const legacy = { ...sort(f.id, []), id: "rs_legacy", stakes: undefined };
     await appendUnfolded(side, scope, { principal: "alice@acme.test" }, "repair.sort-recorded", legacy.id, { ...legacy }, { writer: "w_legacy", eventSchema: 5 });
     // On the remote, as an older build's write would be.
-    for (const a of [["add", "-A"], ["commit", "-qm", "an older build's sort"], ["push", "-q"]])
+    for (const a of [["add", "-A"], ["commit", "-qm", "an older build's sort"], ["push", "-q", "origin", "HEAD"]])
       assert.equal(spawnSync("git", ["-c", "user.email=x@x", "-c", "user.name=x", ...a], { cwd: side }).status, 0, a.join(" "));
     const evidence = (sortId: string) => recordRepairEvidence(root, 7, { sortId, witnessCommit: head, baseCommit: head, fixCommit: head,
       coverage: [{ findingId: f.id, claimIds: [`${f.id}:original`], result: "complete", reason: "r", claimResults: [{ claimId: `${f.id}:original`, result: "complete", reason: "r" }] }],

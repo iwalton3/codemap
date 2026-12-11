@@ -834,7 +834,7 @@ test("the decisions scope holding a finding vanishing, while another survives, r
     const git = (...a: string[]) => assert.equal(spawnSync("git", ["-c", "user.email=x@x", "-c", "user.name=x", ...a], { cwd: b.cfg.path }).status, 0, a.join(" "));
     git("rm", "-q", join(DECISIONS_SCOPE, LINEAR_SHARD));
     git("commit", "-qm", "gone");
-    git("push", "-q");
+    git("push", "-q", "origin", "HEAD");
     const again = await requestRepairVerification(f.root, 7, { sortId: f.sortId, evidenceId: f.evidenceId }, f.orchestrator);
     assert.match(String((again as { error?: string }).error), /ruling scope is blocked/);
   } finally { f.t.dispose(); }

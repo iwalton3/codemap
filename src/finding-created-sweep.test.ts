@@ -20,7 +20,7 @@ const ALLOWED: Record<string, RegExp[]> = {
 };
 
 const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) =>
-  e.isDirectory() ? (e.name === "e2e" ? [] : walk(join(d, e.name))) : [join(d, e.name)]);
+  e.isDirectory() ? (e.name === "e2e" ? [] : walk(join(d, e.name))) : [join(d, e.name).replace(/\\/g, "/")]);  // ALLOWED keys are posix paths
 
 test("only the fold, its door and findingIds read finding.created; every other existence check calls findingIds", () => {
   const hits = walk("src").filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && !f.endsWith(".d.ts"))
