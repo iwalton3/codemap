@@ -1149,7 +1149,7 @@ class BranchFindingsPage extends Component {
       <div class="empty">Observations of somebody's branch — yours and the team's. They reach no clone's conformance, because nothing folds them; ask for <code>conformance</code> about the branch if you want the verdict rather than the findings. An audit taken on a DIRTY tree never travels at all: its witnesses came off the filesystem while the commit names an unchanged HEAD.</div>
       <div class="dnav">
         <input placeholder="commit sha…" title="what does codemap already know about the code in front of me?"
-          value="${this.state.commit}" on-change="${(e, v) => { this.state.commit = v.trim(); }}">
+          value="${this.state.commit}" on-change="${(e, v) => { e.target.value = this.state.commit = v.trim(); }}">
         <button class="pullbtn" on-click="${() => this.load.run()}">look</button>
       </div>
 
