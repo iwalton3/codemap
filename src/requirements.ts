@@ -54,7 +54,7 @@ import { ABSENT_HASH } from "./normalize.js";
 import { isAgentActor, requireActor, resolvePrincipal } from "./identity.js";
 import type { ActorInput } from "./identity.js";
 import {
-  disposition, shareOperation, shareOperationRemoved, shareOperationRevised, shareSpecDrafted,
+  asOnePush, disposition, shareOperation, shareOperationRemoved, shareOperationRevised, shareSpecDrafted,
   shareSpecRatified, shareSpecReviewed, shareSpecRevised, shareSpecWithdrawn, type Shared,
 } from "./standard-publish.js";
 import { reviewComplete, reviewGap, type ReviewGap } from "./shared-standard.js";
@@ -1185,15 +1185,19 @@ export async function signOffSection(
 
   const bulk = { axis: input.axis, group: chosen.group, count: chosen.ops.length };
   const live = await readOperations(root, { specId: input.specId });
-  const witnesses: ProposalWitness[] = [];
-  for (const op of chosen.ops) {
-    const fresh = live.find((o) => o.id === op.id);
-    if (!fresh) continue;
-    const r = await witnessOne(root, re.spec, who, fresh, bulk);
-    if (isErr(r)) return r;
-    witnesses.push(r.witness);
-  }
-  return { ok: true, signed: witnesses.length, group: chosen.group, witnesses };
+  // One push for the group: a bulk act lands whole or not at all, and 82 inline round trips
+  // were minutes of waiting.
+  return asOnePush(root, async () => {
+    const witnesses: ProposalWitness[] = [];
+    for (const op of chosen.ops) {
+      const fresh = live.find((o) => o.id === op.id);
+      if (!fresh) continue;
+      const r = await witnessOne(root, re.spec, who, fresh, bulk);
+      if (isErr(r)) return r;
+      witnesses.push(r.witness);
+    }
+    return { ok: true as const, signed: witnesses.length, group: chosen.group, witnesses };
+  });
 }
 
 // --- adoption (principal only) -----------------------------------------------

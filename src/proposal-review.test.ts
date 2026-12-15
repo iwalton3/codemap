@@ -282,6 +282,49 @@ test("a bulk sign-off must say how many it is signing", async () => {
   } finally { u.cleanup(); }
 });
 
+/** A universe whose sidecar pushes to a bare remote, so every inline write is a push. */
+async function remoteUniverse() {
+  const u = await universe({ sidecar: true });
+  const origin = mkdtempSync(join(tmpdir(), "codemap-rev-w-origin-"));
+  git(origin, "init", "-q", "--bare", "-b", "main");
+  const ids = await drafted(u.root);
+  git(u.side!, "remote", "add", "origin", origin);
+  git(u.side!, "push", "-q", "origin", "HEAD:main");
+  const pushes = () => Number(git(origin, "rev-list", "--count", "main").stdout.trim());
+  return { ...u, ...ids, origin, pushes, cleanup: () => { u.cleanup(); discard(origin); } };
+}
+
+test("a bulk sign-off reaches the team as ONE push, not one per operation", async () => {
+  // 82 operations signed inline were 82 fetch-commit-push round trips: minutes of a person
+  // waiting on the network for one act.
+  const u = await remoteUniverse();
+  try {
+    const before = u.pushes();
+    const done = ok(await signOffSection(u.root, { specId: u.specId, axis: "spec", count: 2 }));
+    assert.equal(done.signed, 2);
+    assert.equal(u.pushes() - before, 1, "both witnesses in one commit");
+    const shard = git(u.origin, "show", "main:law/standard/events.ndjson").stdout;
+    assert.equal(shard.match(/"spec\.reviewed"/g)?.length, 2, "and both are on the remote");
+    assert.equal((await readProposalWitnesses(u.root, { specId: u.specId })).length, 2, "and read back here");
+    const { staged } = await import("./sync-engine.js");
+    assert.equal(staged(u.side!).length, 0, "nothing is left staged");
+  } finally { u.cleanup(); }
+});
+
+test("a bulk sign-off inside the caller's own transaction stages into it and pushes nothing", async () => {
+  // The caller's transaction is theirs to push or discard; a sign-off syncing it would push
+  // whatever else they had staged.
+  const u = await remoteUniverse();
+  const { begin, discard: discardTx, staged } = await import("./sync-engine.js");
+  try {
+    begin(u.side!);
+    const before = u.pushes();
+    ok(await signOffSection(u.root, { specId: u.specId, axis: "spec", count: 2 }));
+    assert.equal(u.pushes(), before, "nothing pushed");
+    assert.equal(staged(u.side!).length, 2, "both witnesses wait in the caller's transaction");
+  } finally { discardTx(u.side!); u.cleanup(); }
+});
+
 test("the standard axis signs one heading, and only its members", async () => {
   const u = await universe();
   try {
