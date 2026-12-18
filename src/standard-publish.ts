@@ -24,7 +24,11 @@ import type {
 import type { ScopeDiagnostic } from "./eventlog.js";
 import { resolveSidecar, sidecarWriteDoor, sidecarIdentity, type SidecarConfig } from "./sidecar-config.js";
 import { requireActor } from "./identity.js";
-import { ensureSidecar } from "./sidecar.js";
+import { ensureSidecar, syncLinear, transportsRemotely } from "./sidecar.js";
+import { begin, discard } from "./sync-engine.js";
+import { sessionRow } from "./sync-queue.js";
+import { currentSession } from "./sync-session.js";
+import { arrived } from "./arrivals.js";
 import { publishProvisionalAudit } from "./provisional.js";
 import { readCached, readCachedMerged, ensureMaterialized } from "./materialize.js";
 import type { LogEvent } from "./eventlog.js";
@@ -177,6 +181,40 @@ async function share(
     return { shared: false, configured: true, error: `sidecar append failed: ${e?.message ?? e}` };
   }
   return { shared: true, configured: true, folded: await materializeStandard(root, cfg) };
+}
+
+/**
+ * Run a group of acts as ONE push: they stage in a transaction and land all or none.
+ *
+ * Inline, every act is its own fetch, commit and push, and a bulk sign-off of 82
+ * operations kept a person waiting minutes on the network. A transaction the caller
+ * already has open is theirs: the acts join it and nothing is pushed here, since a sync
+ * would push whatever else they staged. Without a remote there is no round trip to save.
+ */
+export async function asOnePush<T>(
+  root: string, acts: () => Promise<T | { error: string }>,
+): Promise<T | { error: string }> {
+  const cfg = sidecarWriteDoor(root).cfg;
+  if (!cfg || !transportsRemotely(cfg.path)) return acts();
+  const s = currentSession();
+  if (sessionRow(cfg.path, s.session)?.tx) return acts();
+  const actor = requireActor(root);
+  if ("error" in actor) return actor;
+  begin(cfg.path, s);
+  let out: T | { error: string };
+  try { out = await acts(); } catch (e) { discard(cfg.path, s); throw e; }
+  if (out && typeof out === "object" && "error" in out) { discard(cfg.path, s); return out; }
+  const r = await syncLinear(cfg.path, s.session, { actor, closeTx: s.kind });
+  if ("error" in r) {
+    const { mayHaveLanded } = discard(cfg.path, s);
+    return {
+      error: `none of it reached the team: ${r.error}`
+        + (mayHaveLanded ? ` — the push could not be confirmed, so ${mayHaveLanded.join(", ")} may have landed` : ""),
+    };
+  }
+  if (r.gained) await arrived(cfg.path);
+  await materializeStandard(root, cfg);
+  return out;
 }
 
 export const shareSpecDrafted = (root: string, spec: Spec): Promise<Shared> =>
