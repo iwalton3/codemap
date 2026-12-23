@@ -1,4 +1,4 @@
-"""Express mode is one entry, `M` in `references/shared.md`, and every site that asks one of its
+"""Express mode is one entry, `M` in `references/shared.md` with its effects in `express.md`, and every site that asks one of its
 rows points to it instead of restating it (run `2026-10-26-express-mode`, plan steps 1-2). A site
 that stops citing it is where a copy of the rows starts to drift. Byte-identity of the two copies
 is `test_ez_plan_contract.py`'s.
@@ -9,12 +9,12 @@ import re
 import unittest
 
 from _repo import ROOT
+from _rules import ez_rule
 
 SETTING = "For ez-plan/triage-review, the user has opted into express mode."
 CITE = "`references/shared.md` M"
 
 SHARED = [os.path.join(ROOT, s, "references", "shared.md") for s in ("triage-review", "ez-plan")]
-CONTRACT = os.path.join(ROOT, "ez-plan", "references", "contract.md")
 # Sites outside the contracts, each citing the entry by path and ID.
 STEP_SITES = [
     "ez-plan/steps/2-opening.md",
@@ -53,9 +53,8 @@ class ExpressEntry(unittest.TestCase):
 
 class AskingSitesCiteIt(unittest.TestCase):
     def test_contract_rules(self):
-        text = read(CONTRACT)
-        for rid in ("Z4", "Z5", "Z10", "Z14"):
-            self.assertIn("`M`", rule(text, rid), "ez-plan contract %s does not cite `M`" % rid)
+        for rid in ("Z5", "Z10", "Z15", "Z16"):
+            self.assertIn(CITE, ez_rule(rid), "ez-plan %s does not cite `M`" % rid)
 
     def test_step_sites(self):
         for rel in STEP_SITES:

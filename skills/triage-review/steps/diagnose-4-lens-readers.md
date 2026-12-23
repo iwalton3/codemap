@@ -1,10 +1,10 @@
 ## Phase 3a — Two lens readers (the Delegate Model; in parallel, never a fork)
 
 Launch **two** `general-purpose` agents in one message so they run concurrently, with the
-identical block below, and **end the turn**. They must not see each other, must not be told
-the other exists, and must not be given the deposition or the sort: a reading that inherited
-the stuck session's account is not blind to it, and its agreement with it would mean nothing. A sort is worse than either — it is a list of sites,
-and it hands a reader the site-shaped reading this skill exists to get above.
+identical block below, and **end the turn**. They must not see each other's work, and must not be
+given the deposition or the sort: a reading that inherited the stuck session's account is not blind
+to it, and its agreement with it would mean nothing. A sort is worse than either — it is a list of
+sites, and it hands a reader the site-shaped reading this skill exists to get above.
 
 Two, because a single reader's clearance is silent. Two blind readers bring different invented
 priors to the same lines, so where one flags what the other cleared, the conflict lights up;

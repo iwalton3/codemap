@@ -46,8 +46,8 @@ Everything you put in front of them should be something they can mark wrong or d
 sentence, not a reading to approve: an incomplete statement that looks whole gets approved as
 fitting, and the approval settles nothing.
 
-Read the report's executive summary, §2, the opening of §5, the decision section and the
-belief-versus-record section. Give the user:
+Read the report's executive summary, §2, §3 (the decision), §5's opening and the three kill
+conditions that end it, §6 (believed versus actual) and §10 (the open questions). Give the user:
 
 - **what doesn't add up (§2), in the report's own words and not summarised.** Lead with this.
   It is the part they can act on, and the part most likely to meet what they know of what the
@@ -70,25 +70,27 @@ on anything below.
 <RECORD>` to put to the owner in a later session (`references/diagnose.md`, *Diagnosis
 questions*). They go into `RECORD/open-decisions.md`, appended under a heading `## The
 diagnosis's easy moves (<report path>)`, numbered on from the last O-number `--decisions` wrote
-there (`steps/1-blame.md`), or from O1 where there is none. An easy move is a question with a
-small set of concrete answers where naming the answer unblocks the work: the decision in §3 when it
-has genuinely forked, and the questions in §10 that the owner alone can settle. Up to four, each
-with the options and their costs. Each gets its `rests on:` line, written with the move, in the
-artifact's terms, and its checks are run now (`references/shared.md` Q3); the check commands go to
+there (`steps/1-blame.md`), or from O1 where there is none. An easy move is a question
+whose answer unblocks the work: the decision in §3 when it has genuinely forked, and the questions
+in §10 that the owner alone can settle. Up to four. One with a small set of concrete answers gets
+the options and their costs; an open-ended one is written as the question it is, with what its
+answer unblocks and no options made up for it, and `/ez-plan` discusses it
+(`references/diagnose.md`). Each whose options or recommendation rest on facts gets its `rests on:`
+line, written with the move, in the artifact's terms, and its checks are run now
+(`references/shared.md` Q3); an open-ended one has neither, so no line. The check commands go to
 `RECORD/sort.md` under the round. Each is written out in full — the fork or the §10 question
 itself, not its section number, and never as the triager's — so that answering never needs the
 report open (`references/shared.md` Q1). Where the fork is genuine, give your recommendation,
-marked as your reading and not an option label, with its downsides and what choosing it covers up:
-once imported, `ez-plan` puts a level-5 fork with none the default (its `Z14`). A move from a §10
-question that is also a disagreement in `sort.md` names the sort item it comes from, so `ez-plan`
-settles the two as one decision.
+marked as your reading and not an option label, with its downsides and what choosing it covers up.
+A move from a §10 question that is also a disagreement in `sort.md` names the sort item it comes
+from, so `ez-plan` settles the two as one decision.
 
 **Nothing is asked or applied in this session: the moves wait for `/ez-plan`.** Whether the
 triage is right is the owner's call; the evidence is in the file so they can check it, and the
 commands are there to re-run. A fork put as a choice is answered in one exchange; the same fork in
 prose gets deferred, and the option that happens by default is always the one that resumes the
-loop. That is why the moves are drafted as choices, and the relay's closing line (below) is the
-only guard against their deferral.
+loop. That is why a move that has options is drafted as a choice, and the relay's closing line
+(below) is the only guard against the moves' deferral.
 
 **Where there is no easy move, say so and do not manufacture one.** That is not a failure of
 the run. The hard case is precisely the one where the move is unavailable to you for want of
@@ -114,9 +116,13 @@ favour:
   quoted back forever.
 
 **End the relay on the record** whenever a move or a `--decisions` item exists: name
-`RECORD/open-decisions.md` and the command `/ez-plan --round <RECORD>`, to run after `/clear`. The
-moves and the open decisions this run was given wait there, and that session plans them with the
+`RECORD/open-decisions.md` and the command `/ez-plan --round <RECORD>`, with every `--spec` this run
+was given written into it, to run after `/clear`: the fresh session has no other way to know them.
+The moves and the open decisions this run was given wait there, and that session plans them with the
 round (the skill developer, agreeing to exactly this for the open decisions, and later for the
 moves).
+
+**Write this run's journal entry** (`references/journal.md` K6), with the outcome *diagnosed,
+relayed* and, where the relay names `RECORD/open-decisions.md`, that path as its open item.
 
 This is the last step.

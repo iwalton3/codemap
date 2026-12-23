@@ -1,66 +1,73 @@
 ## Settle, second pass
 
-Measure every item `RECORD/decisions.md` marks *to measure* — count the sites, read the code, run
-the check — and move it into the log or the decisions left (`references/contract.md` Z14). Ask
-nothing yet. This runs for Plan with Questions and Plan with Artifact alike.
+Run the second pass of `references/settling.md`: measure every item `RECORD/decisions.md` marks *to
+measure* and place it, before anything is put to the owner.
+
+**Where that leaves the owner no decision**, the plan takes the log form (Z12, below); the goal is
+still asked. **Where the owner picked Plan with Artifact**, go to `SKILL_DIR/steps/page.md`, with the
+planning questions below as cards on it.
 
 ## The questions
 
-Ask the decisions `RECORD/decisions.md` left for the owner, and the planning questions
-(`references/contract.md` Z10): what counts as critical, acceptance, taste and missing requirements,
-the goal, and timing where review of the unit has run long. Nothing in the decision log is asked
-or printed here: the log goes in the plan, and the owner reads it as the final summary after the
-coherence check (`references/contract.md` Z14). Under express mode, the goal is asked as
-`references/shared.md` M says. Skip a question only where a discussion — on a planning-only
-conversation, the one before `/ez-plan` ran included (`references/contract.md` Z9) — clearly and
-unambiguously ruled it.
+Ask the decisions `RECORD/decisions.md` left for the owner, and the planning questions.
 
-A fork's deciding fact that is cheap to measure is measured and stated, not asked; a costly one is
-named, with the spike or measurement offered as an option (`references/contract.md` Z14). The frame
-break is always asked, with any measurement stated in it.
+**Z10. The planning questions** are asked when planning begins, in whichever session:
+- what counts as critical, in the owner's words, offered as concrete cases;
+- acceptance, taste and missing-requirement questions;
+- on a todo list, the scope of each suggestion and a ruling on each item not correct as written;
+- a sorter disagreement settling could not settle;
+- the goal, verbatim, where a derived goal is marked as the session's and offered for correction;
+  under express mode it is asked as `references/shared.md` M says;
+- **timing**, where review of this logical unit of work (`references/shared.md` S2) has run long: it
+  has had three or more `triage-review` rounds, this one included where it is one, or more than a day
+  has passed since its first round began — measured from that round's record: its earliest commit's
+  time where the record is committed (`references/shared.md` K2), else its `findings.md`'s mtime. Say
+  how many rounds and since when, then ask whether time now bounds the scope and, if it does, where
+  the line falls. It is asked once per unit; a later run on the unit takes the answer its prior
+  records hold (`references/shared.md` K5).
 
-Draft the batch, check it against Z10's four checks and `references/shared.md` Q1-Q4, write the
-`rests on:` line of each question whose recommendation or options rest on facts and run its checks
-(`references/shared.md` Q3), then ask with `AskUserQuestion` (in shared mode, `references/codemap-workflow.md` *Asking* says
-how the answer is recorded), at most four per call, the ones that shape the plan first — or, where
-their context is too large for a picker, ask them in text, and the whole text is the question,
-recorded marked as asked in text (`references/shared.md` Q1). Each option carries its consequences and
-what choosing it covers up. Write every question, its line and its answer verbatim to
-`RECORD/owner.md`, and say what you decided instead of asking.
+Skip a question only where a discussion — on a planning-only conversation, the one before `/ez-plan`
+ran included — clearly and unambiguously ruled it; an ambiguous or partial answer does not discharge
+one. Nothing in the decision log is asked or printed.
 
-## Plan with Artifact
+**Draft every question of a batch before asking any**, and check the draft against
+`references/shared.md` Q1-Q4 and these. **Every question, the design decisions included:**
+1. Can a group of them be answered by one rule or principle? Ask about the rule instead.
+2. Where is a downstream conflict or an invented requirement likely? Ask about those on their own,
+   even where the answer looks obvious.
 
-The same decisions and planning questions, on a page (`references/contract.md` Z15).
-**`page.html` at this skill's root (`SKILL_DIR/page.html`) is that page**: copy it, write
-`decisions.json` in the shape its header comment gives — the decisions left with their options and
-costs, `dependsOn` where one waits on another, the rules to raise first, the planning questions as
-`questions` (the goal, unless `references/shared.md` M leaves it unasked; what counts as critical, a
-suggestion's scope, an item not correct as written, timing where review has run long — any reading
-of yours marked as yours), and the decision log by area — and publish the page with
-the JSON as a supporting file and `capabilities: {db: {}, user: {}}`. The page orders decisions by
-ladder position, then consequence, nests dependents under what they depend on, and keeps the log
-collapsed below with a *Problem* button per item. Change the page only where a run shows it wrong.
-Before it is published, each card and question card has its `rests on:` line written to
-`RECORD/owner.md` and its checks run (`references/shared.md` Q3), and the JSON is copied to
-`RECORD/decisions-r<n>.json`, `<n>` its `round`: the page fetches it as `decisions.json`, which
-each republish overwrites, so the copy is what keeps each round's page recoverable.
+**The planning questions only**, never a decision settling left for the owner: a design fork is
+factored by the two above and never bulk-decided by these.
 
-**Yield while it is open**, and talk about it when asked. Marks land in the page's `marks/<id>`
-documents. When the owner says the pass is done: read the
-marks with `ArtifactData`, resolve each `by` (the id `data/users/me` resolves to is the owner, whom
-`profiles` does not list; any other id by its `profiles` action), and write the round to
-`RECORD/owner.md` verbatim, as chat questions are — each card's question and options, the option
-picked by its label, the owner's words, and who answered (the *Answering for* box where it is
-filled). A logged item marked a problem becomes a decision.
-Then add what the answers raised, hide what another answer settled with the reason in `hidden`,
-raise `round`, and republish to the same page; marks persist. When nothing is open, go on to the
-plan.
+3. Is there one clear and unambiguous answer to this question? It is not a question: decide it at its
+   level and log it (`references/settling.md` Z14). A recommended answer the owner would pick is a
+   level-7 decision, not a wall.
+4. Would a different answer change what gets built or checked? If not, don't ask: decide it, and say
+   what was decided.
+
+Write the `rests on:` line of each question whose recommendation or options rest on facts and run
+its checks (`references/shared.md` Q3). Then ask with `AskUserQuestion` (in shared mode,
+`references/codemap-workflow.md` *Asking* says how the answer is recorded), at most four per call, the
+ones that shape the plan first. Put the context each needs in the question itself; where it won't
+fit, a set of many questions goes on the page, that set alone (`SKILL_DIR/steps/page.md`), and a few
+are asked as plain text (`references/shared.md` Q1). Each option carries its consequences and what
+choosing it covers up. Write every question, its line and its answer verbatim to `RECORD/owner.md`,
+and say what you decided instead of asking.
+
+**Back to discussion**, from the picker or the page: where a decision does not fit multiple choice,
+the answers start refining each other, or the owner answers a question with a question or from a level
+above it, write the answers so far to `owner.md` and move the round back into discussion
+(`SKILL_DIR/steps/discuss.md`), opening on what the owner's answer asked.
+
+Wherever the owner's words — an answer to a question, a mark on the page or a discussion — send
+work out as a spike or to a card, append *spiked out to* or *parked to* to this run's journal entry
+(`references/journal.md` K6), any condition kept verbatim.
 
 ## The plan
 
-**One plan** (`references/contract.md` Z4), written to `RECORD/plan.md`. It covers every design
+One plan (`steps/2-opening.md` Z4), written to `RECORD/plan.md`. It covers every design
 defect, assumption, defect pattern, disputed item and open decision (`open-decisions.md`), and its
-goal is the owner's:
+goal is the owner's, in their words:
 
 - the decision log from `RECORD/decisions.md`, each item with what settled it and its check, and
   the owner's decisions with their answers — grouped by area for reading, not by finding;
@@ -69,77 +76,126 @@ goal is the owner's:
 - group-1 items inside the plan's reach, and relevant suggestions, are inputs, not requirements;
 - it names its run at its head (`references/shared.md` C), says what already landed, and lists what
   was decided instead of asked, each with its reason;
-- every check an item adds is red on the claim (`references/shared.md` T1), and an item adding a
-  recurring step — a verifier, a review round — states its agent cost per use; a one-off launch
-  carries none;
+- every check an item adds is red on the claim (`references/shared.md` T1): shown so while drafting
+  where *What is tried while drafting* (below) calls for it, and otherwise by the build. An item
+  adding a recurring step — a verifier, a review round — states its agent cost per use; a one-off
+  launch carries none;
 - where its goal says what success looks like — a cost, a count, how a real case behaves — it names
   the check that measures it, on a real case where one exists, and makes running that check the last
-  step before the work is merged, installed or called done. Work that has not run it reports the goal
-  as unmeasured, never as met. (A plan whose stated success was "one verifier run per round" merged
-  without the check, and its first real round took seven.)
+  step before the work is merged, installed or called done; the journal's closing step follows it.
+  Work that has not run it reports the goal as unmeasured, never as met.
+- it ends on the journal's closing step, as `references/journal.md` K6 gives it, with the journal's
+  path written out.
 
-**First, the log form** (`references/contract.md` Z12): where settling left the owner no decision,
-write the plan yourself as the decision log and launch no drafter.
+**What is tried while drafting.** Run code only where the plan depends on the result: a fix that may
+not work, a choice between designs, or two changes that interact. For a settled fix, write its check
+as the command and what it should say before the fix and after, mark it *not run*, and leave it to
+the build, which shows it red before making the fix. Don't break code to prove a settled item's test
+can fail: write down the break to make. An item whose check nobody can say how to turn red, or that
+rests only on its own check and nobody has seen that check fail, is not settled, so try that one. A
+check that was run says what it printed. The plan's reader loads no skill, so near its head the plan
+says: before making a fix, write its check if it does not exist yet and watch it fail for the reason
+the plan gives (finding no test is not a failure); where the plan names a break to make, make it,
+watch the test fail, and restore the code; and where a check does not fail as written, find out why
+before going on.
 
-**Otherwise, who drafts** (`references/contract.md` Z9):
+**Z12. The log form.** Where settling left no decision for the owner — read from `decisions.md`,
+never from your own impression of the round — the plan is the decision log alone. Write `plan.md`
+yourself and launch no drafter: per item the sites, the command, the fix, what settled it, and its
+check (`references/shared.md` T1), grouped by area, with the head's line on checks not run, then the
+closing step. Where unsure, launch the drafter. The coherence check still runs, and the final
+summary is still written.
 
-- **You draft it** where this session is fresh or early, started on a handoff, or is a
-  planning-only conversation, whatever its length (`references/contract.md` Z9). Incorporate the
-  owner's answers yourself.
-- **A drafter drafts it** where the plan comes after concrete work in this session. Launch it with
+**Z9. Who drafts**, otherwise:
+
+- **You draft it** where this session is fresh or early, in your own judgement of its length; always
+  on a handoff; and on a planning-only conversation, whatever its length. Incorporate the owner's
+  answers yourself.
+- **A drafter drafts it** where the plan comes after concrete work in this session, a triage round's
+  included: what it buys is independence from priors this session picked up. Launch it with
   `SKILL_DIR/prompts/drafter.md`. Its open choices come back as draft questions: check them like
   your own, ask what survives in your own words, write the answers to `RECORD/owner.md`, and send
-  them to the drafter with `SendMessage`. It revises its own plan; do not edit `plan.md` around it.
+  them to the drafter with `SendMessage`. It revises its own plan; nobody edits `plan.md` around it.
+
+Each `--spec` path its member holds goes to the drafter and the coherence check as a written
+criterion, never a source of plan items. **Only the planner writes `plan.md`**: the planning session
+may revise it, from the coherence check and the owner's feedback, until it is finalised
+(`references/shared.md` K3); the session executing it does not.
 
 ## The coherence check
 
-Launch one agent with `SKILL_DIR/prompts/coherence.md`. Fix in the plan what can be fixed — through
-the drafter where there is one — and append, with a summary, anything it cannot address. **A plan
-item that contradicts a recorded measurement is never fixed in the plan**: put it to the owner as a
-level-5 fork before the plan is shown — build it anyway, or drop the direction — each with its cost,
-its `rests on:` line written and its checks run first (`references/shared.md` Q3).
+One check, whoever drafted. Launch one agent with `SKILL_DIR/prompts/coherence.md`. Fix in the plan
+what can be fixed — through the drafter where there is one — and append, with a summary, anything it
+cannot address. **A plan item that contradicts a recorded measurement is never fixed in the plan**:
+put it to the owner as a level-5 fork before the plan is shown — build it anyway, or drop the
+direction — each with its cost, its `rests on:` line written and its checks run first
+(`references/shared.md` Q3).
 
-**Then the final summary** (`references/contract.md` Z14). Once its fixes are applied, or at once
-on a null report, `SendMessage` the same coherence agent the second message in
-`SKILL_DIR/prompts/coherence.md`, its brackets filled with the `owner.md` and `owner-late.md` paths
-of the unit's prior runs (`references/shared.md` K5) and this run's `RECORD/owner-late.md`, where a
-diagnosis wrote one — or, where it last ran more than about five
-minutes ago and you judge a fresh agent cheaper, launch one (the Delegate Model) with the prompt's standalone
-form. It writes the final summary — what would surprise the owner given their rulings
-(`references/shared.md` W), and any side effect of this run's answers on an earlier ruling that
-was not in front of the owner (`references/contract.md` Z14 item 3) — with a `rests on:` line for
-each entry it names, checks it has run
-(`references/shared.md` Q3). Reopen as a decision any decision it reports failed before anything
-is shown; a side effect it reports failed is dropped (`references/contract.md` Z14 item 4). Place
-and record it as `references/contract.md` Z14 item 6 says: in `plan.md` under the
-run's name line, headed as your text with the line telling its reader to build from the plan's
-items, through the drafter where there is one, and verbatim in `RECORD/owner.md`, headed as your
-text. Show the plan to the owner with the final summary at the end of your message, then
-the prompt that executes it (*Executing in a fresh session*, below); ask nothing, complete the
-choice line (`references/contract.md` Z8), and **stop**: this is the veto for every owner, express
-mode included (`references/shared.md` M). Write any reply to `RECORD/owner.md` when it comes. If the plan changes
-after this, the coherence check does not rerun: rewrite the summary on the revised plan, rerun its
-checks and show it again. A run nobody is there to answer, and a reopened plan's second summary,
-go where Z14 item 6 says.
+## The final summary
+
+**Z16. The final summary** is what the owner reads of the log, and it is the veto. The coherence agent
+writes it, by `prompts/summary.md`, the one home of what it selects, how it checks each entry and what
+form it takes: pass paths, and do not restate its rules. That file is the agent's to read, not yours.
+
+1. **When.** Once the coherence check's fixes are applied, or at once on a null report, `SendMessage`
+   the same coherence agent the message below — or, where it last ran more than about five minutes ago
+   and you judge a fresh agent cheaper, launch one (the Delegate Model) with the same message. A plan changed
+   after this does not rerun the coherence check: rewrite the summary on the revised plan, rerun its
+   premise checks, record it and show it again.
+
+   > The plan is final. Follow `<SKILL_DIR>/prompts/summary.md` verbatim: it is your whole procedure,
+   > and this message adds only paths.
+   >
+   > - the plan: `<RECORD>/plan.md`
+   > - this run's rulings, verbatim: `<RECORD>/owner.md`
+   > - this run's late answers: `<RECORD>/owner-late.md, or "none">`
+   > - the owner's rulings from the unit's prior runs: `<each prior run's owner.md and owner-late.md
+   >   path (references/shared.md K5), or "none">`
+   > - the sorted items: `<RECORD>/sort.md`
+   > - the decision log and the owner's decisions: `<RECORD>/decisions.md`
+   > - open decisions the round brought: `<RECORD>/open-decisions.md, or "none">`
+   > - what already decides fixes in this project: `<the docs/rules/ paths and the CLAUDE.md files with
+   >   a PRINCIPLES section, or "none">`
+   > - the rules both planning skills share: `<SKILL_DIR>/references/shared.md`
+
+2. **Failed premises.** Its reply carries a `rests on:` line below the summary for each entry, its
+   checks run. A decision reported failed is not summarised as decided: reopen it as a decision before
+   anything is shown. A side effect reported failed is dropped: it stays only under the recorded
+   checks, blocks nothing and is never reopened, since nobody decided it.
+3. **Where it goes**, its lines with it — recorded, not shown:
+   - **In `plan.md`**, under the run's name line, headed as the session's text, with one line telling
+     its reader to build and document from the plan's items, never from the summary's sentences — that
+     reader opens `plan.md` from the paste line and never reads this skill. The `rests on:` lines go
+     directly under it, beneath a line marking them as the checks behind it. Through the drafter where
+     there is one.
+   - **In `RECORD/owner.md`**, verbatim, before it is shown, headed as the session's text so that no
+     later summary and no `ez-assess` run reads it as a ruling. Any reply to it is appended when it
+     comes, before executing the plan seals the record (`references/shared.md` K3). A reopened plan's
+     second summary follows the first.
+   - **A run with nobody to answer** writes it to `plan.md` only and puts nothing in `owner.md`. A
+     decision whose premise failed goes there as an open decision marked as a failed premise, above
+     the summary's heading and outside it, as a plan item, and the plan is not executed past it until
+     someone answers.
+
+   Nothing lists what the summary left out.
+4. **Shown.** Show the plan to the owner with the summary at the end of your message, without its
+   `rests on:` lines, followed only by the prompt that executes the plan (below). Ask nothing,
+   complete the choice line and the journal (`steps/2-opening.md` Z8), and **stop**: this is the veto
+   for every owner, express mode included (`references/shared.md` M).
+5. **The reply.** A reply objecting to it is a veto. An objection to a side effect reopens the answer
+   behind it as a decision before the plan executes, put with both rulings' texts
+   (`references/shared.md` Q1). Silence, or a reply that lets it pass, leaves a side effect **not ruled
+   on**: nothing is marked superseded (`references/shared.md` K3), both rulings stay live, and the
+   plan still executes.
 
 ## Executing in a fresh session
 
-The final summary's message ends on the prompt that executes the plan in a fresh session
-(`references/contract.md` Z4), as one fenced block with nothing else inside, `RECORD` written out as
-an absolute path:
+The message ends on the prompt that executes the plan in a fresh session, as one fenced block with
+nothing else inside, `RECORD` written out as an absolute path:
 
 ```
 Let's implement <RECORD>/plan.md.
 ```
 
-Say to run `/clear` first. Executing in this session instead is the owner's to ask for.
-
-## The handoff
-
-Write `RECORD/handoff.md` (`references/contract.md` Z13, `references/shared.md` K4), or append to it
-where this run already has one. At its head: that it is resumed with
-`/ez-plan --resume RECORD/handoff.md`; that it is deleted once the plan is implemented; and that it
-should be cleaned up too where the work is done without a plan ever being written. Do not
-write the procedure into it; the resumed session loads this skill.
-
-Tell the owner its path and that command, complete the choice line, and **stop**.
+Say to run `/clear` first. Executing in this session instead is the owner's to ask for, and no test
+decides it, under express mode too.

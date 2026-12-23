@@ -10,15 +10,16 @@ patches. But a long round cannot be hand-sorted by the person who owns the inten
 longer hold the implementation — and you do. **This skill is that translation, and it never starts
 a loop:** it does not review its own fixes.
 
-**It starts on its own only when a review returns more than four findings.** At four or fewer the
+**E1. It starts on its own only when a review returns more than four findings.** At four or fewer the
 owner triages them, and runs this skill if they want help. Findings from any source count:
 `/code-review`, Codex, Copilot, PR comments, a bug report.
 
-`references/contract.md` is this skill's contract, `references/diagnose.md` its diagnosis route's
-rules, and `references/shared.md` the rules it shares with `ez-plan`. Where a step file disagrees
-with any of them, the step file is the defect. **Planning is `ez-plan`'s**: this skill hands a
-round over to it and stops (`references/contract.md` H). **Run under Codex**, read
-`references/shared.md` X1-X2 before step 1: launches use the Delegate Model, and questions become
+`references/contract.md` is this skill's flow and the index of its rules, each written once in the
+file the index names; `references/diagnose.md` holds its diagnosis route's rules, and
+`references/shared.md` the rules it shares with `ez-plan`. Read the contract and the shared rules
+before step 1. A rule is cited by its ID and its file. **Planning is `ez-plan`'s**: this skill hands a
+round over to it and stops (`steps/5-land-and-hand-over.md` H). **Run under Codex**, read
+`references/codex.md` before step 1: launches use the Delegate Model, and questions become
 a turn that ends on them, or a file the owner marks.
 
 **Codemap mode is inert until it is reworked**: skip every codemap portion of this skill — this
@@ -31,25 +32,18 @@ where questions go and independent verification.
 `ez-plan` receives it as a written criterion. `--test` and `--since` are the diagnosis route's —
 `--since` names a git member's window base — and are a **declared no-op** on a round that is handed
 to `ez-plan`. Say so rather than dropping one silently. **`--decisions`** names a file of open
-decisions the session was already carrying when the review came in — lingering questions, not
-findings: they are copied into the record, never sorted, and handed to `ez-plan` with the round,
-which settles them with the rest (the skill developer: *"If an agent runs a review with findings and
-also had open lingering decisions, it would be useful to be able to feed both of those through to
-the planning phase"*). On the diagnosis route they wait in `RECORD/open-decisions.md` with the
-diagnosis's easy moves, and the relay ends on the `/ez-plan --round` command that plans them. Resuming a plan is `ez-plan --resume`, not an argument here.
+decisions the session was already carrying — lingering questions, not findings: they are copied into
+the record, never sorted, and handed to `ez-plan` with the round; on the diagnosis route they wait
+in `RECORD/open-decisions.md` with the diagnosis's easy moves. Resuming a plan is `ez-plan
+--resume`, not an argument here.
 
-The work is a **unit** of one or more repositories, established at step 1 (`references/shared.md`
-U); the skill runs from its **primary** member. `REPO` is a member's repository root: where a step
-says `REPO`, it means each member in turn unless it names the primary. `RECORD` is placed as
-`references/shared.md` K1 says, under `triage/`, created at step 1 with the slug chosen from the
-review — **a `CLAUDE.md` in scope naming a destination for this skill by name supersedes that
-path** — and committed as K2 says. For a versioned Artifact, the unit is one member, the replay.
-`SKILL_DIR` is the absolute base directory the skill loader printed when this file loaded.
-
-**Every agent this skill launches** gets its brief as a launch block, with every bracket and every
-`SKILL_DIR` / `REPO` / `RECORD` substituted before it is sent. It is launched with the Delegate Model
-and **never as a `fork`**: a fork inherits this context — the sort, or
-the loop's frame — and silently ignores the model override (`references/shared.md` A).
+The skill runs from the unit's **primary** member (`references/shared.md` U). `REPO` is a member's
+repository root: where a step says `REPO`, it means each member in turn unless it names the primary.
+`RECORD` is the run's directory (`references/shared.md` K1), under `triage/` unless **a `CLAUDE.md`
+in scope names a destination for this skill by name**, created at step 1. `SKILL_DIR` is the
+absolute base directory the skill loader printed when this file loaded. Every agent is launched as
+`references/shared.md` A says, with every bracket, `SKILL_DIR`, `REPO` and `RECORD` substituted
+before it is sent.
 
 **The Delegate Model** is the model every agent this skill launches uses. On Claude Code it is the
 user's currently selected model, unless that model is Fable; then use Opus. On Codex it is the
@@ -57,7 +51,9 @@ latest GPT Sol model, not Astra unless the user explicitly asks for it.
 
 ## Steps
 
-Read each file when you reach it, not before. Each ends by naming what comes next.
+Read each file when you reach it, not before. Each ends by naming what comes next. Open this skill's
+files with the Read tool (under Codex, in parts): the shell cuts long output to a short preview, and
+`references/shared.md` is past its limit.
 
 1. `SKILL_DIR/steps/1-blame.md` — the tree, the record and the findings, purpose, the walls,
    clustering by cause, the blind sorter's launch, then blame every finding
@@ -79,14 +75,14 @@ Diagnosis route:
 
 ## Stop conditions
 
-- **The Delegate Model is not available at a launch** → it is an outage. Tell the
-  owner you are waiting on an outage, end the turn, and resume from that launch when they say so.
-  An agent an outage interrupted is resumed with `SendMessage`, not relaunched. Never downgrade and
-  never cut a reader: two lens readers and the triager, every time.
+- **The Delegate Model is not available at a launch** → an outage
+  (`references/shared.md` A). Never cut a reader either: two lens readers and the triager, every
+  time.
 - **Not a git repository** → blame has nothing to read; say "not a git repository" and stop. A
-  versioned Artifact is the one exception (`steps/1-blame.md`); a session transcript is not.
+  versioned Artifact is the one exception (`references/claude-artifact.md`); a session transcript is not.
 - **`/ez-plan` is not installed** at the handover → say so and stop: `sort.md` is complete and
-  what landed is committed, so the owner can install it and run `/ez-plan --round <RECORD>`.
+  what landed is committed, so the owner can install it and run `/ez-plan --round <RECORD>`
+  with every `--spec` this run was given.
 - **The owner wants a recovery executed** → that is a separate ask, after they have read the
   report, and **where it is executed is theirs to say. There is no default**, except under express
   mode (`references/shared.md` M).

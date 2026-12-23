@@ -1,8 +1,19 @@
 # The diagnosis contract
 
 The rules of `triage-review`'s diagnosis route — nodes 14-19 of the flow in
-`references/contract.md` — split off because only this route reads them. They are part of the
-contract: where a step file disagrees with this file, the step file is the defect.
+`references/contract.md` — which only this route reads. Where a diagnosis step disagrees with this
+file, the step is the defect.
+
+**The unit, beyond the shared rules** (`references/shared.md` U). Node 2, blame, the checkpoint, the
+evidence pack and the readers' windows cover every member; the report, earlier runs and earlier
+reports live in the primary. **Each `--test` path goes only to the members that hold it**, at its
+checkpointed head; a `--spec` path goes to a member holding it at its window base or head. A member
+no `--test` names finds its own tests. A member has its own checkpoint tag and window. Uncommitted
+changes are node 2's to commit and the checkpoint's to refuse (D6), and `checkpoint.py` refuses
+anything unusual as `references/shared.md` U does.
+
+Neither `sort.md` nor `deposition.md` is given to the lens readers, so a `rests on:` line's check
+commands go to `sort.md` and `deposition.md` stays as it was written (`references/shared.md` Q3).
 
 ## The rules
 
@@ -67,7 +78,7 @@ contract: where a step file disagrees with this file, the step file is the defec
   that member (node 4's blame reached a commit there); otherwise the window is empty, valid and
   stated. Every base from 2, 3 or 4, and every empty window, is stated with how it was found: to the
   owner at the checkpoint step, and in the triager launch's base description. The replay's base is
-  under `references/contract.md`, *For a versioned Artifact*.
+  under `references/claude-artifact.md`.
 
   **A window with no commits**, or none past the bot filter, is valid, and its pack is written in
   full: it says NO COMMITS IN WINDOW, searches prior records or says SKIPPED as `D5` says, and says
@@ -91,13 +102,14 @@ launch goes to `owner-late.md`; a later `ez-plan` session's answers go to `owner
 session's own heading.
 
 **Node 18 asks nothing.** The easy moves are written to `RECORD/open-decisions.md`, and the relay
-ends on `/ez-plan --round <RECORD>`, which imports the diagnosis as a round and puts every move to
-the owner: asked, or discussed where it is open-ended, the move back to discussion being `ez-plan`'s
-`Z15` *Either mode*. Owner, 2026-12-07: *"It might honestly be a good idea to save the questions to
-the record and let someone ez-plan the triage in a new session instead, not report the diagnosis
-result and then immediately jump into a picker."* And: *"open-decisions.md makes sense, then the
-triage could just get imported as a round. It would supply the command and the planning skill would
-make sure the questions are asked to the user or a discussion happens if it is open ended."*
+ends on `/ez-plan --round <RECORD>` with every `--spec` the run was given, which imports the
+diagnosis as a round and puts every move to the owner: asked, or discussed where it is open-ended
+(`ez-plan`'s `Z10`, *Back to discussion*). Owner, 2026-12-07: *"It might honestly be a good idea to
+save the questions to the record and let someone ez-plan the triage in a new session instead, not
+report the diagnosis result and then immediately jump into a picker."* And: *"open-decisions.md
+makes sense, then the triage could just get imported as a round. It would supply the command and the
+planning skill would make sure the questions are asked to the user or a discussion happens if it is
+open ended."*
 
 ## The document lenses
 

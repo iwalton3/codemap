@@ -25,7 +25,7 @@ A finding that is true and serves neither is not a defect of the document, howev
 - **A versioned Artifact is the one document outside git the skill runs on.** Anything else outside
   git — a session transcript, any other document whose versions could be replayed — stops with
   "not a git repository". The Artifact's versions are already replayed into a git repository in
-  a temporary directory, one commit per version (`steps/1-blame.md`), and that replay is `REPO` for
+  a temporary directory, one commit per version (`references/claude-artifact.md`), and that replay is `REPO` for
   the checkpoint, the evidence pack and the readers' window.
 - **The record and the report are never in the replay**, which is lost when the temporary
   directory is cleaned. Where the current directory is a git repository, both are placed exactly

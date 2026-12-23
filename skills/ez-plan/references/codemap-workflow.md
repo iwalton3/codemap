@@ -45,7 +45,7 @@ request/verdict/application and operation IDs in `RECORD/codemap.md`; do not red
 labels. A failed/partial write records what actually succeeded and where to resume.
 
 Every independent participant starts with no inherited history, on the model `shared.md` A names
-(X1 for an ordinary participant under Codex; never a verifier, below); a model label is not
+(`codex.md` X1 for an ordinary participant under Codex; never a verifier, below); a model label is not
 independence. Never relay one verifier's conclusion to another. Only grants verify a repair: a fresh
 session the person starts with the `codemap-verify` skill, or a subagent launched with exactly the
 prompt `repair_brief` returns. The session that asks for verification never fills a slot of its own

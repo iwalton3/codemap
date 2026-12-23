@@ -18,24 +18,15 @@ The exclusions are the other half: a group 2 or 3 item, or a group-4 item the so
 about, is a proposal someone must make, which is what this path cannot carry.
 """
 
-import os
 import unittest
 
-from _repo import ROOT
-
-# ez-plan's Z12 since planning became its own skill; the step file cites it rather than restating.
-CONTRACT = os.path.join(ROOT, "ez-plan", "references", "contract.md")
+from _rules import ez, ez_rule
 
 
-def read(path):
-    """Flattened to one line; these files wrap at 100 columns (CLAUDE.md, the sweep rule)."""
-    with open(path, encoding="utf-8") as fh:
-        # Bold is emphasis, not the rule: a needle pins wording, never markup.
-        return " ".join(fh.read().replace("**", "").split())
-
-
-def says(case, path, name, needle, why):
-    case.assertTrue(needle in read(path), f"{name}: {why}\n  missing: {needle!r}")
+def says(case, rid, needle, why):
+    # Bold is emphasis, not the rule: a needle pins wording, never markup.
+    case.assertTrue(needle in ez_rule(rid).replace("**", ""),
+                    f"ez-plan {rid}: {why}\n  missing: {needle!r}")
 
 
 class TheLogForm(unittest.TestCase):
@@ -45,25 +36,25 @@ class TheLogForm(unittest.TestCase):
     needing a proposal is a decision for the owner, which takes the round off this path."""
 
     def test_it_fires_only_when_nothing_is_left_for_the_owner(self):
-        says(self, CONTRACT, "ez-plan contract.md Z12", "leaves no decision for the owner",
+        says(self, "Z12", "left no decision for the owner",
              "no longer limits the drafterless plan to rounds with no owner decision")
 
     def test_read_from_the_record(self):
-        says(self, CONTRACT, "ez-plan contract.md Z12",
-             "read from `decisions.md`, never from the session's own impression",
+        says(self, "Z12", "read from `decisions.md`, never from your own impression",
              "no longer forbids reading the trigger from the session's own impression")
 
     def test_a_fork_is_never_logged(self):
-        says(self, CONTRACT, "ez-plan contract.md Z14", "a level-5 fork, put as the fork",
+        says(self, "Z14", "a level-5 fork, put as the fork",
              "no longer keeps a level-5 fork out of the agent's log")
 
     def test_the_coherence_check_still_runs(self):
-        says(self, CONTRACT, "ez-plan contract.md Z12", "coherence check still runs",
+        says(self, "Z12", "coherence check still runs",
              "no longer keeps the coherence check, which is what replaces the drafter")
 
     def test_the_goal_is_still_asked(self):
-        says(self, CONTRACT, "ez-plan contract.md Z12", "the goal is still asked",
-             "no longer keeps the owner's goal question on a short plan")
+        # Said where the step sends the round onto this path, before Z12 itself.
+        self.assertIn("the goal is still asked", " ".join(ez("steps", "3-plan.md").split()),
+                      "the owner's goal question is gone on a short plan")
 
 
 if __name__ == "__main__":

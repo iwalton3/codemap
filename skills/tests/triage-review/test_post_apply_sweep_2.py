@@ -9,6 +9,7 @@ import re
 import unittest
 
 from _repo import ROOT
+from _rules import ez, ez_rule
 
 SHARED = [os.path.join(ROOT, s, "references", "shared.md") for s in ("triage-review", "ez-plan")]
 
@@ -45,24 +46,20 @@ def q1(path):
 
 
 class B_Q1Cases(unittest.TestCase):
-    """Area B: Q1's third case restored (item 3), the second separated from discussion (item 7)."""
+    """Area B: `Q1` on a picker, one rule since 2026-12-21."""
 
-    def test_other_question_case_restored(self):  # chk-Q1-other
+    def test_one_rule_for_every_picker(self):  # owner, 2026-12-21, replacing four cases
         for path in SHARED:
-            other = between(q1(path), "**Any other question**")
-            self.assertIn("a question with context above it that the owner may want to read is "
-                          "short", other, path)
-            self.assertIn("No change to standalone questions.", other, path)
-
-    def test_text_set_keeps_its_options(self):  # chk-Q1-options
-        for path in SHARED:
-            case2 = between(q1(path), "**A set of questions whose context", "**Any other question**")
-            self.assertIn("keep their options", case2, path)
+            picker = between(q1(path), "**On a picker.**")
+            for s in ("put the context inside the question", "where there are many questions",
+                      "or plain text otherwise", "Keep the opening's picker short",
+                      "keeps its options", "cancels a picker"):
+                self.assertIn(s, picker, path)
 
     def test_readme_channel(self):  # chk-readme-channel
         ch = between(joined(read("README.md")), "**Channel.**", "**Direction.**")
         self.assertNotIn("other questions keep their detail", ch)
-        self.assertIn("short where", ch)
+        self.assertIn("Put the context inside the question", ch)
 
     def test_changelog_pickers(self):  # chk-changelog-pickers
         ch = joined(read("CHANGELOG.md"))
@@ -117,19 +114,13 @@ class A_DiagnosisEndsOnTheRecord(unittest.TestCase):
             self.assertIn("open-decisions.md", q3, path)
 
     def test_ez_plan_takes_the_moves(self):  # chk-z1, chk-1input, *-report
-        c = joined(read("ez-plan", "references", "contract.md"))
-        z1 = between(c, "**Z1. Inputs.**", "**Z2.")
-        i1 = joined(read("ez-plan", "steps", "1-input.md"))
-        for name, text in (("Z1", z1), ("1-input", i1)):
-            self.assertIn("easy moves", text, name)
-            self.assertIn("kill conditions", text, name)
+        z1 = ez_rule("Z1")
+        self.assertIn("easy moves", z1)
+        self.assertIn("kill conditions", z1)
         self.assertIn("kill conditions", joined(read("ez-plan", "prompts", "drafter.md")))
 
     def test_a_move_is_always_put(self):  # chk-z14-moves
-        c = joined(read("ez-plan", "references", "contract.md"))
-        z14 = between(c, "**Z14. Settling.**", "**Z15.")
-        od = between(z14, "- **The owner decides**", "- **Where `sort.md`'s route")
-        self.assertIn("easy move", od)
+        self.assertIn("easy move", between(ez_rule("Z14"), "## What the owner decides"))
 
     def test_design(self):  # chk-design-diag, chk-design-1147, chk-design-relay
         des = joined(read("DESIGN.md"))
@@ -152,14 +143,9 @@ class N_EngagementTest(unittest.TestCase):
     2026-12-07, reply to the final summary); the ladder goes into DESIGN."""
 
     def test_z14_item_3(self):  # chk-z14-engaged
-        c = joined(read("ez-plan", "references", "contract.md"))
-        i3 = between(between(c, "**Z14. Settling.**", "**Z15."), "**What it selects from**",
-                     "**Premises.**")
-        self.assertIn("demonstrates understanding", i3)
-
-    def test_coherence_second_message(self):  # chk-coherence-engaged
-        coh = joined(read("ez-plan", "prompts", "coherence.md"))
-        second = between(coh, "**The second message**")
+        # The rule moved from Z14 item 3 to its one home on 2026-12-14.
+        second = joined(read("ez-plan", "prompts", "summary.md"))
+        self.assertIn("show they understood it", second)
         self.assertIn("a consequence of it", second)
         self.assertNotIn("or what it governs", second)
 
@@ -187,12 +173,10 @@ class C_GenericAssentAndRecommended(unittest.TestCase):
 
     def test_q1_marks_a_text_question(self):  # chk-Q1-mark
         for path in SHARED:
-            case2 = between(q1(path), "**A set of questions whose context", "**Any other question**")
-            self.assertIn("marked as asked in text", case2, path)
+            self.assertIn("marked as asked in text", between(q1(path), "**On a picker.**"), path)
 
     def test_z7_heads_a_discussion(self):  # chk-z7-mark
-        z7 = between(joined(read("ez-plan", "references", "contract.md")), "**Z7.", "**Z8.")
-        self.assertIn("heading naming it a discussion", z7)
+        self.assertIn("heading naming it a discussion", ez_rule("Z7"))
 
     def test_b3(self):  # chk-b3, chk-b3-discussion
         b3 = between(self.rules(), "**B3.", "**B4.")
@@ -251,8 +235,7 @@ class Round3_A_Import(unittest.TestCase):
     """Round 3, area A: the easy moves have no order of their own, and a move is never logged."""
 
     def test_z1(self):  # chk-z1-no-first
-        c = joined(read("ez-plan", "references", "contract.md"))
-        z1 = between(c, "**Z1. Inputs.**", "**Z2.")
+        z1 = ez_rule("Z1")
         self.assertIn("kill conditions", z1)
         self.assertNotIn("settled first", z1)
         self.assertIn("whole picture", z1)
@@ -271,16 +254,15 @@ class Round3_A_Import(unittest.TestCase):
         self.assertIn("whole picture", d)
 
     def test_z14_reason(self):  # chk-z14-reason
-        c = joined(read("ez-plan", "references", "contract.md"))
-        z14 = between(c, "**The owner decides**", "**Where `sort.md`'s route is over-reification**")
+        z14 = between(ez_rule("Z14"), "## What the owner decides")
         self.assertIn("never logged", z14)
         self.assertIn("ruling system", z14)
 
     def test_opening_steps(self):  # chk-step2-move, chk-step3-move
-        o = joined(read("ez-plan", "steps", "2-opening.md"))
-        step2 = between(o, "2. **Decide and log**", "3. **Make a decision")
-        step3 = between(o, "3. **Make a decision for the owner**", "Write the result to")
-        first = between(step3, "A rule a finding refuted goes first", "puts it.")
+        z14 = ez_rule("Z14")
+        step2 = between(z14, "## What the agent decides and logs", "## What the owner decides")
+        step3 = between(z14, "## What the owner decides")
+        first = between(step3, "1. **A rule a finding refuted**", "3. **The rest:**")
         self.assertIn("easy move", step2)
         self.assertIn("easy move", step3)
         self.assertIn("frame break", first)  # the slice is the sentence, not ""
@@ -299,16 +281,11 @@ class Round3_B_AdHocHeading(unittest.TestCase):
     """Round 3, area B: an ad-hoc ending's ruling goes under a heading naming a discussion."""
 
     def test_z7_adhoc(self):  # chk-z7-adhoc
-        c = joined(read("ez-plan", "references", "contract.md"))
-        adhoc = between(c, "**Ad-hoc fixes**", "**Only the planner")
+        z7 = ez_rule("Z7")
+        adhoc = between(z7, "**Ad-hoc fixes**", "**The discussion fixed")
         self.assertIn("clearly a ruling", adhoc)
-        self.assertIn("heading naming it a discussion", adhoc)
-
-    def test_opening_row(self):  # chk-adhoc-row
-        row = [l for l in read("ez-plan", "steps", "2-opening.md").splitlines()
-               if l.startswith("| **Ad-hoc fixes**")]
-        self.assertEqual(len(row), 1)
-        self.assertIn("heading naming", row[0])
+        self.assertIn("under a heading as above", adhoc)
+        self.assertIn("heading naming it a discussion", between(z7, "**Plan here.**", "**Ad-hoc"))
 
 
 class Round3_C_Verifier(unittest.TestCase):

@@ -1,89 +1,104 @@
 ## Settle, first pass
 
-**On a handoff, keep `RECORD/decisions.md`** where it exists — a handoff from before the ladder
-redesign has none, and gets the full first pass — and settle again only what changed since it was
-written: a ruling in `owner.md`, a commit touching an item's sites, a rule or principle added
-(`references/contract.md` Z14). Otherwise, before the summary, sort every item that reaches the plan
-into what you decide and what the owner decides, **from the sort alone** — on a planning-only
-conversation, from the sort and the record in `RECORD/owner.md` too (`references/contract.md` Z9,
-Z14). Measure nothing yet: an item you cannot place without a measurement is marked *to measure*,
-and waits for the second pass in `steps/3-plan.md`.
-
-1. **On a triage round, reconcile the two sorts.** A difference only in group, neither invalid, is
-   agreement: take the more cautious group. A difference in evidence, in what settles it, in level
-   or in a fork: read both readings where `sort.md` keeps them, and settle from their evidence
-   together. The raw `sort-a.md` and `sort-b.md` go to nothing downstream of the arbitrator. Where
-   two fixes still both work, apply the owner's tie-break as Z14 quotes it; where it needs a
-   measurement, mark the item *to measure*.
-2. **Decide and log** what is settled at levels 6-8, defect patterns without a level-5 fork,
-   arbitrated items without one (a verdict settles only its tie), and items `sort.md` marks as
-   settled by a previous round's ruling — never a diagnosis's easy move, which step 3 takes — each
-   with what settled it, the level, and its check, red on the claim (`references/shared.md` T1).
-   Name every level-7 change.
-3. **Make a decision for the owner** of each level-5 fork (every option with its cost and what
-   depends on it, none the default), anything touching a level-4 rule (marked for who holds it),
-   and anything nothing settles, every easy move a diagnosis wrote to `open-decisions.md`
-   (`references/contract.md` Z14), and every item `sort.md` carries as "may overturn `<run>`'s
-   ruling" or as a fixed re-raise. A rule a finding refuted goes first; then, where `sort.md`'s
-   route is over-reification, the frame break, as `references/contract.md` Z14 puts it. Any other
-   fork whose deciding fact is cheap to measure is marked *to measure* instead; one whose fact is
-   costly names the gap and carries the spike or measurement as an option (`references/contract.md`
-   Z14). The frame break is always asked: a measurement is stated in it, never put in its place.
-
-Write the result to `RECORD/decisions.md`: the log, by level, then the decisions left. Commit it as
-the record is committed (`references/shared.md` K2).
+Read `references/settling.md` and run its first pass: every item that reaches the plan becomes a
+logged decision of yours or a decision for the owner, in `RECORD/decisions.md`.
 
 ## The summary
 
-Write it as `references/contract.md` Z3 lists, for someone who has not read the input: the head in
-prose — what we're building, then what went wrong or what we're planning, opening on what would
-surprise the owner given their rulings (`references/shared.md` W) — then the reference, marked as
-such, then the close. On a todo list or the session's items, the reference lists every item. On a
-handoff, summarise the state the handoff carries and what has landed since.
+**Z3. The summary**, for someone who has not read the input, in three parts: a head, a reference and
+a close. Every line is something the owner can mark wrong. The owner reads the first and last lines;
+the middle is usually skimmed, and the head sets the frame they answer the rest of the plan with, so
+check the facts it rests on before they read it. On a handoff, summarise the state it carries and
+what has landed since.
 
-**If nothing is left for a plan, say so and stop** (`references/contract.md` Z4); an
-over-reification route's frame break is always left. The opening was never offered, so write this
-session's choice line in one act: nothing left for a plan (Z8).
+**The head**, in prose, as `ez-assess` writes its reports but for one kind of list: the governing
+thought first; no ids, codes, finding numbers or `file:line`; things named the way the owner would
+say them aloud. A list goes only under the cause that explains it: *"organized and actually
+meaningfully grouped by a wider cause"* is what the owner wants from one, not *"a barrage of bullet
+points"*.
+1. **What we're building**: the unit's goal from its prior records (`references/shared.md` K5), a
+   change from the previous round's shown as a change; on a unit's first round, the session's reading
+   of it, marked as its own; on a document, what the artifact is for (`references/shared.md` S1).
+2. **What went wrong, or what we're planning**, opening on what would surprise the owner given their
+   rulings (`references/shared.md` W): design defects, assumptions and defect patterns as claims, not
+   as a plan. On a large round, the state of the branch — the headline findings and the shape of what
+   is wrong, general enough for a manager deciding the next sprint's direction and briefing an
+   architect. **An empty set says so**: no design defects and no assumptions is said in as many words.
+   **Where a carried sentence (item 8) ties several items to one rule or question nobody has decided,
+   open on it instead**: in the owner's terms, what is undecided, which of the problems it explains,
+   and what fixing them one at a time would do. Where none does, don't look for one and don't mention
+   it.
+
+**The reference**, marked as such; ids are allowed here.
+3. What landed, one line each.
+4. **What the agent decided** (`references/settling.md` Z14, the first pass), as counts per level,
+   with those still *to measure* counted and every level-7 change named — an approved decision the
+   plan changes — and **the decisions left for the owner**, one line each, in Z14's order, level-4
+   ones marked for whoever holds them.
+5. Counts per group; group 4's count and every suggestion worth attention; group 5 by refutation.
+6. The sentence of counts about the input, verbatim.
+7. Where sorters disagreed in substance, how it was settled — **reported, never asked here**.
+   Arbitrated conflicts are reported with their outcome, not re-opened.
+8. Carried sentences, verbatim, the one item 2 opens on included.
+
+**On a todo list the reference lists every item**, its group and one line, because the owner reads
+every item.
+
+**The close**: the one thing that would most change how the owner answers, chosen by what would
+surprise them given their rulings (`references/shared.md` W). Then the opening, in the same message.
+
+## Is anything left for a plan?
+
+**Z4. One plan.** This gates every ending: the opening is where the work goes, not whether there is
+any. **If nothing is left, say so, write the choice line and the journal in one act (Z8, below), and
+stop**: every item landed, or is group 4 or 5 on a triage
+round, or the owner declined it in a discussion. An over-reification route's frame break
+(`references/settling.md`) is always left. Otherwise there is one plan.
+
+On a triage round, suggestions are excluded from planning by default: they are reported, and one
+enters a plan only where it applies to the plan's goal or to its other items. On a todo list a
+suggestion is a scope decision, so it is left for a plan.
 
 ## The opening
 
-In the same message as the summary: recommend one option and say why, by the order in
-`references/contract.md` Z5, and say what each option costs: planning here buys independence from
-this session's priors where a drafter runs, but shares a context that may already be long; the page
-lets the owner answer in any order and talk while they do, but is a page to open and a round trip
-per pass; a new session is dedicated and resumable, but is a second session to drive and carries
-only what was written down. Then put the options with `AskUserQuestion` — the names as labels, the
-lines as descriptions, not restated in the message. On a handoff, without Plan Later. **Under
-express mode the opening is not asked** (`references/shared.md` M).
+In the same message as the summary, recommend one option and say why, and what each option costs:
+planning here buys independence from this session's priors where a drafter runs, but shares a
+context that may already be long; the page lets the owner answer in any order and talk while they
+do, but is a page to open and a round trip per pass; a new session is dedicated and resumable, but is
+a second session to drive and carries only what was written down. Then put the options with
+`AskUserQuestion`.
 
-**Write the choice to `RECORD/sort.md` as soon as it is taken**, before anything else — the first
-act of this session's choice line (`references/contract.md` Z8).
+**Z5. The opening.** Four options, the name the picker's label and the line its description, not
+restated beside the picker:
+- **Discuss First** — *discuss before deciding what to do*;
+- **Plan with Questions** — *answer the decisions here, a few at a time*;
+- **Plan with Artifact** — *answer the decisions on a page, in any order, and talk while you do*;
+- **Plan Later in a New Session** — *saves a file to allow you to plan in a fresh session whenever
+  you're ready*.
 
-- **Plan with Questions** → `SKILL_DIR/steps/3-plan.md`.
-- **Plan with Artifact** → `SKILL_DIR/steps/3-plan.md`, from the top: its second settling pass
-  runs first, then *Plan with Artifact*.
-- **Plan Later** → `SKILL_DIR/steps/3-plan.md`, *The handoff*.
-- **Discuss First** → below.
+**On a handoff Plan Later is dropped** — offering to hand off again at once is a loop — though the
+owner may still ask for it after a discussion.
 
-## Discuss First
+Recommend the first of these that fits. The session recommends and does not decide, except under
+express mode, where the opening is not asked (`references/shared.md` M):
+- **Discuss First** when a couple of turns would settle it, or the decisions don't fit options;
+- **Plan with Artifact** when there are many;
+- **Plan Later** when this session has run long, by its own judgement of its length — not on a
+  handoff, and on a planning-only conversation by `references/planning-only.md`'s test instead;
+- otherwise, **Plan with Questions**.
 
-Hand the conversation back and talk (`references/contract.md` Z6). No drafting checks, no question
-batches, no turn-by-turn transcript, and no reciting what still binds. What still binds is the
-shared contract and the fix-all guard (Z11). Where the owner asks for a mock-up of a screen, build
-one for elicitation only (`references/contract.md` Z6).
+## The choice line
 
-**Where the owner asks for a bulk fix** (`references/contract.md` Z11): first mention the key design
-changes they have not already read — what was discussed and is known is just done. Where agents
-sorted the items (`sort.md` says who did), apply the full gate as well: name every group-2 item and
-everything marked "don't fix early" one by one, say what you will do, and end the turn: their reply
-is the confirmation, and nothing is applied before it. Land it under `references/shared.md` C.
+**Z8. The choice line.** Each `ez-plan` session writes one line in `RECORD/sort.md`, in two acts: the
+opening choice **as soon as it is taken**, before anything else, yielding included; and the outcome
+when the session ends — *planned*, *handed off*, *stopped with nothing left*, or `cancelled`. It
+stands incomplete for the length of a discussion. Where nothing is left for a plan, the opening is
+never offered and the line is written in one act: *stopped with nothing left*. An earlier session's
+line is never overwritten. The session writes its journal entry (`references/journal.md` K6) with the
+line's first act, and the same outcome to it with the second.
 
-**The discussion ends one of three ways** (`references/contract.md` Z7):
-
-| ending | what you do | the choice line's outcome |
-|---|---|---|
-| **Plan here** | quote what the discussion settled into `RECORD/owner.md` as `references/contract.md` Z7 says, under a heading naming it a discussion and this session, then `SKILL_DIR/steps/3-plan.md` from the top, taking *Plan with Artifact* after the second pass where the owner asks for the page | planned here |
-| **Plan later** | quote it into `RECORD/owner.md` the same way (`references/contract.md` Z7), then `SKILL_DIR/steps/3-plan.md`, *The handoff* | handed off |
-| **Ad-hoc fixes**, under Z11 | the commits hold the intent; no `plan.md`, no new record file; offer to write any clear ruling to `owner.md`, under a heading naming the discussion and this session; stop | `cancelled` |
-
-Where the discussion fixed everything there is to fix, nothing is left for a plan: stop.
+Then:
+- **Plan with Questions**, or **Plan with Artifact** → `SKILL_DIR/steps/3-plan.md`, from the top.
+- **Plan Later** → `SKILL_DIR/steps/handoff.md`.
+- **Discuss First** → `SKILL_DIR/steps/discuss.md`, **before the first turn of the discussion**: it
+  holds what still binds in one.

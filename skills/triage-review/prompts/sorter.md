@@ -12,13 +12,11 @@ item, naming the findings it covers by number: `covers F4, F30`. Where you read 
 causes, split it, and say which findings each part covers; never drop a finding. Put each item in
 one group.
 
-The first four definitions are the skill developer's, verbatim. The two `pin-defs` regions below are kept
-**byte-identical to `references/shared.md`**'s *The groups*.
-**The point of the pin is to force the sort to use the same finding categories as the contract, and
-not let the prose drift** — nothing more. The defect-pattern rule that falls between the two regions
-is deliberately outside the pin: the two files state it differently, and converging them is not this
-pin's job.
+The first four definitions are the skill developer's, verbatim.
 
+<!-- The two `pin-defs` regions are byte-identical to `references/shared.md`'s *The groups*, so that
+both sorts use the contract's categories. The defect-pattern rule between them is
+outside the pin. -->
 <!--pin-defs-->
 1. **Implementation defect:** "We know what we're doing, we know where and why it's wrong, there is
    one correct, obvious, and isolated way fix it." It is for "the mechanical stuff like 'we forgot
@@ -49,11 +47,10 @@ sites before sorting — grep the pattern, not the site.
 
 A pattern is *evidence* that a design rule may be missing, not proof of one: often, but not always.
 A pattern whose fix forks the design is put to the owner as its fork — each fix, fixing every site
-among them, with what it costs and what depends on it, and no option the default — so name every fix
-you see. The skill developer's own examples: "we can keep fixing sql injection, or we can switch to prepared
-statements", and "tenant isolation failing because the check happens per-module and not in a
-database repository helper", which is not a wrong call repeated but a correct check placed at the
-wrong level.
+among them, with what it costs and what depends on it — so name every fix you see. The skill developer's own
+examples: "we can keep fixing sql injection, or we can switch to prepared statements", and "tenant
+isolation failing because the check happens per-module and not in a database repository helper",
+which is not a wrong call repeated but a correct check placed at the wrong level.
 
 **In both, the higher-order fix is a change to the code's design.** That is the test for whether a
 cluster is a pattern at all: where the higher-order fix would be a change to *process* rather than

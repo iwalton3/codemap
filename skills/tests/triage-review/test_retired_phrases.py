@@ -51,13 +51,37 @@ EXTRA_DIRS = ["ez-plan"]
 
 # phrase -> (round that retired it, what replaced it)
 RETIRED = {
+    "ask them in text": (
+        "2026-12-14-questions-on-page",
+        "shared.md Q1: context that won't fit a picker goes on ez-plan's page where there are many questions, and in plain text otherwise (owner, 2026-12-21)",
+    ),
+    "must not be told the other exists": (
+        "2026-12-14-skill-cleanup",
+        "diagnose-4: the lens readers must not see each other's work; their prompt names the pair",
+    ),
+    "You write that one file and nothing else": (
+        "2026-12-14-skill-cleanup",
+        "drafter.md: one file in the repositories and the record; trials go in a scratch copy",
+    ),
+    "Z14 item 6": (
+        "2026-12-14-skill-cleanup",
+        "ez-plan Z16, *Where it goes*: its items are cited by name",
+    ),
+    "small set of concrete answers where naming": (
+        "2026-12-14-skill-cleanup",
+        "diagnose-5: an easy move may be open-ended; it is written without options and discussed",
+    ),
+    "Write one plan's final summary": (
+        "2026-12-14-skill-cleanup",
+        "ez-plan step 3: one launch message for the reused and the fresh agent, naming prompts/summary.md",
+    ),
     "A plan holds the owner's intent": (
         "2026-12-07-question-rules-sweep",
         "K5: a plan's items hold the owner's intent; its final summary, headed as the session's text, does not",
     ),
     "before drafting or handing off": (
         "2026-10-02-planning-only-rule",
-        "ez-plan Z9: the record is written when the skill starts, once the topic check passes (W2)",
+        "ez-plan references/planning-only.md: the record is written when the skill starts, once the topic check passes (W2)",
     ),
     "one write made just before drafting": (
         "2026-10-02-planning-only-rule",
@@ -65,19 +89,19 @@ RETIRED = {
     ),
     "launch the drafter — except on a planning-only conversation": (
         "2026-10-02-planning-only-rule",
-        "Z12: on a planning-only conversation, draft the full plan yourself (W7)",
+        "references/planning-only.md: on a planning-only conversation, draft the full plan yourself (W7)",
     ),
     "on a planning-only conversation, everything still current": (
         "2026-10-02-planning-only-rule",
-        "Z7: a later discussion appends to the start-time record (W4)",
+        "references/planning-only.md: a later discussion appends to the start-time record (W4)",
     ),
     "neither enumerated the work items nor checked": (
         "2026-10-02-planning-only-rule",
-        "ez-plan Z9 / 1-input: \"did not both list the work items and check them\" (E1)",
+        "ez-plan references/planning-only.md: \"did not both list the work items and check them\" (E1)",
     ),
     "nothing before planning this work": (
         "2026-10-02-planning-only-rule",
-        "Z9 only: \"solely about planning this work, with no unrelated work or code review before "
+        "steps/1-input.md only: \"solely about planning this work, with no unrelated work or code review before "
         "it\" (N1)",
     ),
     "still offers Plan Later on length": (
@@ -86,12 +110,12 @@ RETIRED = {
     ),
     "read both entries in `sort-a.md` and `sort-b.md`": (
         "2026-10-02-release-stack-and-auth-sweep, I9",
-        "ez-plan 2-opening step 1 reads both readings where `sort.md` keeps them; the raw sorts go "
+        "ez-plan settling.md's first pass reads both readings where `sort.md` keeps them; the raw sorts go "
         "to nothing downstream of the arbitrator",
     ),
     "both entries' evidence": (
         "2026-10-02-release-stack-and-auth-sweep, I9 sweep",
-        "contract.md Z14: \"both readings' evidence\"",
+        "settling.md Z14: \"both readings' evidence\"",
     ),
     "<records repo>/.git/": (
         "2026-10-02-release-stack-and-auth-sweep, I6",
@@ -125,10 +149,22 @@ RETIRED = {
         "only isolated defects land early; a pattern is settled in the plan, through the coherence "
         "check",
     ),
+    "and no option the default": (
+        "2026-12-23 review of the first Opus 5.6 runs",
+        "a level-5 fork may carry a recommendation, and is still always asked (settling.md Z14)",
+    ),
+    "what depends on it, none the default": (
+        "2026-12-23 review of the first Opus 5.6 runs",
+        "a level-5 fork may carry a recommendation, and is still always asked (settling.md Z14)",
+    ),
+    "one cause or two, isolated or pattern": (
+        "2026-12-23 review of the first Opus 5.6 runs",
+        "the arbitrator's third question is which sites, a search and not a verdict (4-route.md R5)",
+    ),
     "keep fixing is the default": (
         "2026-09-30 triage-review redesign (session 3f902e76)",
-        "a pattern reaching the plan is put as its level-5 fork, each fix with its cost and none "
-        "the default; fixing every site is one option",
+        "a pattern reaching the plan is put as its level-5 fork, each fix with its cost; "
+        "fixing every site is one option",
     ),
     'os.path.basename(records) == "triage"': (
         "2026-09-21-rule-sweep",
@@ -362,8 +398,25 @@ RETIRED = {
     "printed in the message one numbered item per line": (
         "2026-09-23-bulk-approval-multiselect",
         "bulk items are numbered in the question's own text, never the message above it "
-        "(ez-plan references/contract.md Z10.2); since 2026-09-30 such items are decided and "
+        "(ez-plan Z10, then in references/contract.md); since 2026-09-30 such items are decided and "
         "logged instead (Z14)",
+    ),
+    "obviously correct answer the owner is unlikely to rule against": (
+        "one-home-per-rule, 2026-12-21",
+        "ez-plan Z10: \"Is there one clear and unambiguous answer to this question?\", asked of the "
+        "planning questions only",
+    ),
+    "`Z5`'s fourth test": (
+        "one-home-per-rule, 2026-12-21",
+        "ez-plan Z5: four lines, the first that fits; the numbered tests are gone",
+    ),
+    "Where it is close, recommend Discuss First": (
+        "one-home-per-rule, 2026-12-21",
+        "ez-plan Z5: no tie-break; recommend the first line that fits",
+    ),
+    "Would a manager be annoyed": (
+        "one-home-per-rule, 2026-12-21",
+        "ez-plan Z10: \"Would a different answer change what gets built or checked?\"",
     ),
     "`references/contract.md` D5": (
         "2026-09-25-diagnose-split",
@@ -383,7 +436,7 @@ RETIRED = {
     ),
     "never a spec, a plan item or something a build follows": (
         "2026-10-06-skills-spec-fit",
-        "ez-plan Z6: the mock-up itself is never followed; what the owner rules from it is a plan item citing it",
+        "ez-plan references/mock-up.md: the mock-up itself is never followed; what the owner rules from it is a plan item citing it",
     ),
     "the frame is what wants handing over, which is": (
         "2026-10-06-skills-spec-fit",
@@ -392,11 +445,11 @@ RETIRED = {
     "is any of it a problem?": (
         "2026-11-30-field-audit-fresh-eyes",
         "the log goes in plan.md; the owner reads the coherence agent's final summary, which asks "
-        "nothing since 2026-12-03 (ez-plan Z14)",
+        "nothing since 2026-12-03 (ez-plan Z16)",
     ),
     "printed in the session's own message": (
         "2026-12-01-summaries-sweep-and-replay",
-        "the log is shown in plan.md and on the page; the owner reads the final summary (ez-plan Z14)",
+        "the log is shown in plan.md and on the page; the owner reads the final summary (ez-plan Z16)",
     ),
     "the decision-log question included": (
         "2026-12-01-summaries-sweep-and-replay",
@@ -449,11 +502,11 @@ RETIRED = {
     ),
     "agent decided, not in the final summary": (
         "2026-12-01-summaries-sweep-and-replay",
-        "ez-plan Z14: no left-out mark; the final summary itself is logged in owner.md (D2)",
+        "ez-plan Z16: no left-out mark; the final summary itself is logged in owner.md (D2)",
     ),
     "entries the summary leaves out": (
         "2026-12-01-summaries-sweep-and-replay",
-        "coherence.md's second message: no left-out list; rests-on lines under the summary (D2, I16)",
+        "ez-plan prompts/summary.md: no left-out list; rests-on lines under the summary (D2, I16)",
     ),
     "here or on the page": (
         "2026-12-01-summaries-sweep-and-replay",
@@ -506,7 +559,7 @@ RETIRED = {
     ),
     "whether anything in it is something the owner would refuse": (
         "owner 2026-12-03 (summary close)",
-        "ez-plan Z14 item 5: no question at its end; the paste-ready prompt follows it (Z4)",
+        "ez-plan prompts/summary.md: no question at its end; the paste-ready prompt follows it (Z16)",
     ),
     "whether anything in it is one they would refuse": (
         "owner 2026-12-03 (summary close)",
@@ -518,11 +571,11 @@ RETIRED = {
     ),
     "the reports or pages the session showed": (
         "2026-12-07-summary-side-effects-sweep",
-        "ez-plan Z14 item 2: the summary reads the check's inputs and the owner's records; session text is skimmed (D-A)",
+        "ez-plan Z16's message: the summary reads the check's inputs and the owner's records; session text is skimmed (D-A)",
     ),
     "or in a report or page the session showed them": (
         "2026-12-07-summary-side-effects-sweep",
-        "ez-plan Z14 item 3: in front only if the question as recorded or this run's record shows it (D-A)",
+        "ez-plan prompts/summary.md: in front only if the question as recorded or this run's record shows it (D-A)",
     ),
     "the reports or pages you showed the owner": (
         "2026-12-07-summary-side-effects-sweep",
@@ -530,19 +583,19 @@ RETIRED = {
     ),
     "These come after the decisions above": (
         "2026-12-07-summary-side-effects-sweep",
-        "ez-plan Z14 item 3: never in place of a decision; W orders the prose (D3)",
+        "ez-plan prompts/summary.md: never in place of a decision; W orders the prose (D3)",
     ),
     "every answer `owner.md` records": (
         "2026-12-07-summary-side-effects-sweep",
-        "ez-plan coherence.md: this run's answers wherever this run records them (D9)",
+        "ez-plan prompts/summary.md: this run's answers wherever this run records them (D9)",
     ),
     "give each decision it names a": (
         "2026-12-07-summary-side-effects-sweep",
-        "ez-plan coherence.md: each entry it names gets a rests-on line; a failed side effect drops (D8)",
+        "ez-plan prompts/summary.md: each entry it names gets a rests-on line; a failed side effect drops (D8)",
     ),
     "no report or page the session showed them named": (
         "2026-12-07-summary-side-effects-sweep",
-        "ez-plan coherence.md: session text counts as skimmed (D-A)",
+        "ez-plan prompts/summary.md: session text counts as skimmed (D-A)",
     ),
     "a report the session showed counts": (
         "2026-12-07-summary-side-effects-sweep",
@@ -554,15 +607,15 @@ RETIRED = {
     ),
     "detailed where nothing above it needs reading": (
         "2026-12-07-post-apply-sweep-2 (item 3)",
-        "shared.md Q1: any other question is unchanged, the clause before 461eb38 restored",
+        "shared.md Q1: context goes inside the question; there are no cases since 2026-12-21",
     ),
     "other questions keep their detail": (
         "2026-12-07-post-apply-sweep-2 (item 3)",
-        "README Channel: other questions are short where context above is worth reading",
+        "README Channel: the owner's 2026-12-21 protocol, context inside the question",
     ),
     "the opening summary, Discuss First turns": (
         "2026-12-07-summary-side-effects-sweep (owner, on sweep A1)",
-        "ez-plan Z14 item 3: a discussion's outcome is record where the owner references the thing",
+        "ez-plan prompts/summary.md: a discussion's outcome is record where the owner references the thing",
     ),
     "You are its only reader": (
         "2026-12-07-post-apply-sweep-2",
@@ -614,7 +667,7 @@ RETIRED = {
     ),
     "or what it governs": (
         "2026-12-07-post-apply-sweep-2 (area N)",
-        "ez-plan Z14 item 3, coherence.md: the owner's engagement test, restating the ruling or a consequence of it",
+        "ez-plan prompts/summary.md: the owner's engagement test, restating the ruling or a consequence of it",
     ),
     "which the triager alone reads": (
         "2026-12-07-summary-side-effects-sweep (post-apply sweep F2)",
@@ -631,6 +684,18 @@ RETIRED = {
     "planned under, after the easy moves": (
         "2026-12-07-post-apply-sweep-3 (area A)",
         "drafter.md: the frame the round's items and the easy moves are planned under, as one whole picture",
+    ),
+    "same logical unit with no *executed*": (
+        "2026-12-08-planning-journal (ordering sweep, 7bb5118)",
+        "K6: the closing step reads earlier entries that are not done, the done outcomes spelled out",
+    ),
+    "An entry with no *executed*, followed by": (
+        "2026-12-08-planning-journal (ordering sweep, 7bb5118)",
+        "K6 Interrupted: an entry that is not done, followed by a later entry on the same unit",
+    ),
+    "*interrupted* is the absence of *executed*": (
+        "2026-12-08-planning-journal (second ordering sweep)",
+        "DESIGN: interrupted is an entry that is not done, as K6 keys it",
     ),
 }
 

@@ -102,7 +102,7 @@ details.box[open] summary{margin-bottom:12px}
 <div class="wrap">
   <header style="display:flex;flex-direction:column;gap:10px">
     <h1 id="h1">Plan decisions</h1>
-    <p class="sub" id="lede">The decisions this plan needs from you, most binding first. Pick an option, or say none fits and discuss it; your own words go in the box. Below them is what the agent decided on its own: flag anything that's a problem. Marks save as you go. Tell the session when you're done with a pass.</p>
+    <p class="sub" id="lede">The decisions this plan needs from you, most binding first. Pick an option, or say none fits and discuss it; your own words go in the box. <span id="lede-log">Below them is what the agent decided on its own: flag anything that's a problem. </span>Marks save as you go. Tell the session when you're done with a pass.</p>
   </header>
   <div class="bar"><span class="pill" id="tally">Loading…</span><span class="status" id="status">Connecting…</span></div>
   <div class="stats" id="stats"></div>
@@ -110,7 +110,7 @@ details.box[open] summary{margin-bottom:12px}
 </div>
 
 <script>
-// decisions.json — written by ez-plan (steps/3-plan.md, *Plan with Artifact*):
+// decisions.json — written by ez-plan (steps/page.md):
 // {run, goal?, counts:{logged, decisions, toMeasure, landed},
 //  refuted:[{id, title, situation, cites}],
 //  questions:[{id, kind:"goal"|"critical"|"scope"|"not-correct"|"timing"|"other", title, situation?, reading?,
@@ -243,9 +243,10 @@ function render(d){
   const stats = document.getElementById("stats");
   const stat = (v,l) => { const s = $("div","stat"); s.append($("b",null,String(v ?? "–")), $("span",null,l)); stats.appendChild(s); };
   stat((d.decisions||[]).filter(x => !x.hidden).length + (d.refuted||[]).length + (d.questions||[]).length,"for you");
-  stat(k.logged ?? (d.log||[]).length,"decided by the agent");
+  if (k.logged != null || d.log?.length) stat(k.logged ?? d.log.length,"decided by the agent");
   if (k.landed != null) stat(k.landed,"landed before planning");
   stat(`pass ${round}`,"of this page");
+  document.getElementById("lede-log").hidden = !d.log?.length;
   const main = document.getElementById("main");
   if (d.goal){ const g = $("section"); g.append($("h3",null,"The goal, in your words"), $("p","goal",d.goal)); main.append(g); }
   if (d.refuted?.length){
@@ -264,7 +265,8 @@ function render(d){
   const s = $("section"); s.append($("h2",null,`Decisions · ${open.length}`));
   if (!open.length) s.append($("p","empty","Nothing is waiting on you in this pass."));
   roots.forEach(x => s.appendChild(withDependents(x, open)));
-  main.append(s);
+  // One set of planning questions (steps/page.md Z15) has no decisions: don't say nothing is waiting.
+  if ((d.decisions||[]).length || !(qs.length || d.refuted?.length)) main.append(s);
   const hidden = (d.decisions || []).filter(x => x.hidden);
   if (hidden.length){
     const det = $("details","box"); det.append($("summary",null,`Settled by another answer · ${hidden.length}`));
@@ -295,7 +297,7 @@ function tally(){
   const cards = ids.filter(id => !document.getElementById("card-"+id)?.classList.contains("li"));
   let picked = 0, flagged = 0;
   for (const id of ids){ if (state[id]?.pick) picked++; if (state[id]?.problem) flagged++; }
-  document.getElementById("tally").textContent = `${picked} of ${cards.length} answered · ${flagged} flagged in the log`;
+  document.getElementById("tally").textContent = `${picked} of ${cards.length} answered` + (cards.length < ids.length ? ` · ${flagged} flagged in the log` : "");
 }
 function status(msg, bad){ const s = document.getElementById("status"); s.textContent = msg; s.className = "status" + (bad ? " offline" : ""); }
 function setField(id, field, value){

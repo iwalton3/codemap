@@ -3,7 +3,7 @@ its contracts by rule ID (ideas/plan-skill-split/README.md). Two checks:
 
 - the `pin-defs` regions in `ez-plan/references/shared.md` match `triage-review`'s sorter prompt, so
   both skills sort into the same categories;
-- every rule ID an `ez-plan` file cites is defined in the file it cites, so a renamed or removed
+- every rule ID either skill cites with a file is defined in that file, so a renamed or removed
   rule fails here rather than leaving a citation pointing at nothing.
 """
 
@@ -12,6 +12,7 @@ import re
 import unittest
 
 from _repo import ROOT, SKILL_DIR
+from _rules import ez_rule, index
 
 EZ = os.path.join(ROOT, "ez-plan")
 SHARED = os.path.join(EZ, "references", "shared.md")
@@ -19,9 +20,9 @@ CONTRACT = os.path.join(EZ, "references", "contract.md")
 SORTER = os.path.join(SKILL_DIR, "prompts", "sorter.md")
 
 REGION = re.compile(r"<!--pin-defs-->(.*?)<!--/pin-defs-->", re.S)
-DEFINED = re.compile(r"^\s*- \*\*([A-Z][0-9]*(?:\.[0-9]+)?)\.", re.M)
-# `references/shared.md` K1, `references/contract.md` Z9-Z10. A bare `Z11` in prose is not checked.
-CITED = re.compile(r"`references/(shared|contract)\.md`,? ((?:[A-Z][0-9]*(?:-[A-Z]?[0-9]+)?(?:, )?)+)")
+DEFINED = re.compile(r"^\s*(?:- |[0-9]+\. )?\*\*([A-Z][0-9]*(?:\.[0-9]+)?)\.", re.M)
+# `references/shared.md` K1, `steps/3-plan.md` Z9-Z10. A bare `Z11` in prose is not checked.
+CITED = re.compile(r"`((?:references|steps)/[\w-]+)\.md`,? ((?:[A-Z][0-9]*(?:-[A-Z]?[0-9]+)?(?:, )?)+)")
 
 
 def read(path):
@@ -53,31 +54,38 @@ class SharedGroupsPinned(unittest.TestCase):
 
 class SharedContractIsOneFile(unittest.TestCase):
     def test_both_copies_are_byte_identical(self):
-        self.assertEqual(
-            read(SHARED), read(os.path.join(SKILL_DIR, "references", "shared.md")),
-            "references/shared.md differs between ez-plan and triage-review; it is one file kept "
-            "in both skills, so change it in both or neither")
+        for name in ("shared.md", "express.md", "codex.md", "journal.md"):
+            self.assertEqual(
+                read(os.path.join(EZ, "references", name)),
+                read(os.path.join(SKILL_DIR, "references", name)),
+                f"references/{name} differs between ez-plan and triage-review; it is one file kept "
+                "in both skills, so change it in both or neither")
 
 
 class CitationsResolve(unittest.TestCase):
     def test_every_cited_id_is_defined(self):
-        targets = {"shared": defined(SHARED), "contract": defined(CONTRACT)}
         missing = []
-        for base, _, names in os.walk(EZ):
-            for name in names:
-                if not name.endswith(".md"):
-                    continue
-                path = os.path.join(base, name)
-                for which, ids in CITED.findall(read(path)):
-                    for rid in expand(ids.strip()):
-                        if rid not in targets[which]:
-                            missing.append(f"{os.path.relpath(path, ROOT)}: {which}.md {rid}")
+        for skill in (EZ, SKILL_DIR):
+            targets = {f"{d}/{name[:-3]}": defined(os.path.join(skill, d, name))
+                       for d in ("references", "steps") for name in os.listdir(os.path.join(skill, d))
+                       if name.endswith(".md")}
+            for base, _, names in os.walk(skill):
+                for name in names:
+                    if not name.endswith(".md"):
+                        continue
+                    path = os.path.join(base, name)
+                    for which, ids in CITED.findall(read(path)):
+                        for rid in expand(ids.strip()):
+                            if rid not in targets.get(which, ()):
+                                missing.append(f"{os.path.relpath(path, ROOT)}: {which}.md {rid}")
         self.assertEqual(missing, [], "cited rule IDs that are not defined:\n  " + "\n  ".join(missing))
 
     def test_the_check_finds_definitions(self):
         # A regex that matched nothing would pass the check above vacuously.
         self.assertTrue({"U", "G1", "G2", "A", "S1", "S2", "Q1", "K5", "C"} <= defined(SHARED))
-        self.assertTrue({f"Z{n}" for n in range(1, 14)} <= defined(CONTRACT))
+        self.assertEqual({"Z1", "Z2"}, defined(os.path.join(EZ, "steps", "1-input.md")))
+        self.assertIn("K6", defined(os.path.join(EZ, "references", "journal.md")))
+        self.assertEqual({"X1", "X2"}, defined(os.path.join(EZ, "references", "codex.md")))
 
 
 
@@ -97,40 +105,35 @@ class PlanningOnlyConversation(unittest.TestCase):
         return text.split(start, 1)[1].split(end, 1)[0]
 
     def test_contract(self):
-        c = self.flat("references", "contract.md")
-        for needle in ("A planning-only conversation", "Draft the plan in the current session",
-                       "still current and was not refuted by a later turn",
-                       "solely about planning this work", "When the skill starts",
+        po = self.flat("references", "planning-only.md")
+        inp = self.flat("steps", "1-input.md")
+        self.assertIn("If it is, read `references/planning-only.md` now", inp)
+        self.assertIn("solely about planning this work", inp)
+        for needle in ("You draft the plan, whatever the session's length",
+                       "still current and was not refuted by a later turn", "When the skill starts",
                        "the opening of a Discuss First begun before `/ez-plan` ran",
                        "did not both list the work items", "a lot of work happened during planning",
-                       "instead of its length", "--resume"):
-            self.assertIn(needle, c)
+                       "not the session's length", "--resume",
+                       "Settling reads that record as well as the sort", "marked superseded", "K3"):
+            self.assertIn(needle, po)
+        c = " ".join(self.flat(*path.split("/")) for path in sorted({p for _, p in index()})) + po
         for gone in ("launch the drafter — except on a planning-only conversation",
                      "does the enumeration first, against the code as it stands",
                      "before drafting or handing off", "neither enumerated",
                      "nothing before planning this work",
                      "on a planning-only conversation, everything still current"):
             self.assertNotIn(gone, c)
-        z9 = self.section(c, "- A planning-only conversation", "- Z10.")
-        self.assertNotIn("superseded", z9)
-        self.assertNotIn("not asked again", z9)
-        z7 = self.section(c, "- Z7. How a discussion ends.", "- Z8.")
-        self.assertIn("superseded", z7)
-        self.assertIn("K3", z7)
-        z14 = self.section(c, "- Z14. Settling.", "2. Once the owner picks")
-        self.assertIn("the record `Z9` writes", z14)
+        self.assertIn("the record in `RECORD/owner.md`", ez_rule("Z14"))
 
     def test_input_writes_the_record_before_the_sort(self):
         inp = self.flat("steps", "1-input.md")
-        clause = self.section(inp, "On a planning-only conversation", "2. Sort it yourself")
-        self.assertIn("write to `RECORD/owner.md`", clause)
-        self.assertIn("did not both list the work items", clause)
-        for gone in ("code review", "nothing before planning this work", "neither enumerated"):
-            self.assertNotIn(gone, clause)
+        self.assertLess(inp.index("Is this a planning-only conversation"), inp.index("Z2. The todo list's sort"))
+        self.assertIn("what to write before the sort", inp)
+        self.assertIn("before the sort", self.flat("references", "planning-only.md"))
 
     def test_plan_step_writes_nothing_and_reads_the_record(self):
         plan = self.flat("steps", "3-plan.md")
-        self.assertIn("or is a planning-only conversation, whatever its length", plan)
+        self.assertIn("on a planning-only conversation, whatever its length", plan)
         self.assertNotIn("first write to `RECORD/owner.md`", plan)
         self.assertNotIn("Skip a question only where a discussion clearly", plan)
         self.assertIn("the one before `/ez-plan` ran", plan)
@@ -138,9 +141,7 @@ class PlanningOnlyConversation(unittest.TestCase):
     def test_opening_cites_z7_and_settles_from_the_record(self):
         op = self.flat("steps", "2-opening.md")
         self.assertNotIn("on a planning-only conversation, everything still current", op)
-        for row in ("| Plan here |", "| Plan later |"):
-            self.assertIn("Z7", op.split(row, 1)[1].split("|", 1)[0])
-        first = self.section(op, "## Settle, first pass", "1. On a triage round")
+        first = ez_rule("Z14").split("## Second pass", 1)[0]
         self.assertIn("on a planning-only conversation", first)
 
     # DESIGN.md is the canonical skills repo's and is not published with the skills.
@@ -155,7 +156,7 @@ class PlanningOnlyConversation(unittest.TestCase):
             self.assertNotIn(gone, d)
 
     def test_shared_k3_untouched(self):
-        # Supersession of the start-time record is ez-plan's (Z7), scoped to direct invocations;
+        # Supersession of the start-time record is ez-plan's (references/planning-only.md), scoped to direct invocations;
         # it must not reach /triage-review through the shared contract.
         self.assertNotIn("before the seal", self.flat("references", "shared.md"))
 

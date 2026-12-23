@@ -11,16 +11,14 @@ to the owner at the altitude they rule at, with the consequences worked out; and
 checked plan from both. **It does not execute the plan,
 and it never reviews its own work.**
 
-What it writes for the owner is **prior repair**, as `ez-assess`'s reports are (its P1). The
-owner's model of the work is grounded only through agents and manual testing: usually right about
-intent, sometimes wrong about what is built or what the world is. So every summary says what *is*
-before asking what *should be*, leads with what that model would not predict (`references/shared.md`
-W), and checks the facts it rests on before the owner reads them (Q3).
+What it writes for the owner is **prior repair**, as `ez-assess`'s reports are (its P1): the owner's
+model of the work is grounded only through agents and manual testing, usually right about intent and
+sometimes wrong about what is built or what the world is.
 
-`references/contract.md` is this skill's contract and `references/shared.md` the rules it shares
-with `triage-review`; the steps cite both by rule ID. Where a step disagrees with either, the
-step is the defect. **Run under Codex**, read `references/shared.md` X1-X2 before step 1: launches use the
-Delegate Model, and questions become a turn that ends on them, or a file the owner marks.
+`references/contract.md` is this skill's flow and the index of its rules, each written once in the
+file the index names, and `references/shared.md` the rules it shares with `triage-review`; read both
+before step 1. A rule is cited by its ID and its file. **Run under Codex**, read `references/codex.md` before step 1:
+launches use the Delegate Model, and questions become a turn that ends on them, or a file the owner marks.
 **Codemap mode is inert until it is reworked**: skip every codemap portion of this skill — this
 file's codemap lines, `references/codemap-workflow.md`, and any step's shared-mode clause — and run
 markdown-only. When it is live again: **at entry**, read
@@ -36,7 +34,7 @@ latest GPT Sol model, not Astra unless the user explicitly asks for it.
 survives only in a compaction summary; then read this one. On a `--round` a diagnosis relay named
 for a later session, nothing has read it yet: read it.
 
-**The input** (`references/contract.md` Z1) is exactly one of: `--resume <handoff.md>`; `--round
+**The input** (`steps/1-input.md` Z1) is exactly one of: `--resume <handoff.md>`; `--round
 <RECORD>`, which `/triage-review` passes when it hands a round over in the same session, or which is
 named in a diagnosis relay for a later one; or anything
 else — a path, pasted text, or nothing, meaning what this session already holds — as a todo list or
@@ -48,13 +46,23 @@ a source of plan items.
 
 ## Steps
 
-Read each file when you reach it. Each ends by naming what comes next.
+Read each file when you reach it. Each ends by naming what comes next. Open this skill's files with
+the Read tool (under Codex, in parts): the shell cuts long output to a short preview, and
+`references/shared.md` and `steps/3-plan.md` are past its limit.
 
 1. `SKILL_DIR/steps/1-input.md` — the input, the unit, the tree, and on a todo list the sort
-2. `SKILL_DIR/steps/2-opening.md` — the first settling pass, the summary, the opening, and a
-   discussion if one is chosen
-3. `SKILL_DIR/steps/3-plan.md` — the second settling pass, the decisions as questions or on a page,
-   the plan, the coherence check and the final summary, or the handoff
+2. `SKILL_DIR/steps/2-opening.md` — the first settling pass (`SKILL_DIR/references/settling.md`), the
+   summary and the opening
+3. Then, by what the owner picks:
+   - `SKILL_DIR/steps/3-plan.md` — the second settling pass, the questions, the plan, the coherence
+     check and the final summary, with `SKILL_DIR/steps/page.md` where the decisions go on a page
+   - `SKILL_DIR/steps/discuss.md` — a discussion, read before its first turn
+   - `SKILL_DIR/steps/handoff.md` — planning later, in a new session
+
+**At any point in the run**, whatever the owner picked:
+- they ask for a bulk fix ("just fix all of it"), in answer to the opening or a question, or over the
+  page → read `SKILL_DIR/steps/discuss.md` before anything is applied: the fix-all guard is there;
+- they ask to see a screen → read `SKILL_DIR/references/mock-up.md` first.
 
 ## Stop conditions
 

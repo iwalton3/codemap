@@ -77,8 +77,8 @@ session in place of a ruling: each is reversible, and the owner may overturn it.
     as one. It is possible disengagement, so it is not a ruling on the text's body or on the
     discussion's. Where the owner's own words there restate the ruling or a consequence of it, it
     still counts: the owner's engagement test, *"If the user restates a ruling or a consequence of
-    it, it counts as engaged."* (2026-12-07, as in `ez-plan`'s `Z14`). Owner, 2026-12-07: *"Part
-    of the record if the user references the thing, a generic "yes do this", "sure", "apply the
+    it, it counts as engaged."* (2026-12-07, as in `ez-plan`'s `summary.md`). Owner, 2026-12-07:
+    *"Part of the record if the user references the thing, a generic "yes do this", "sure", "apply the
     suggestion" counts as possible disengagement."* and *"If they answer with a generic "yes do
     this", "sure", "apply the suggestion", it still counts as possible disengagement for analysis
     purposes."*; and, in round `2026-12-07-post-apply-sweep-2`, the picks "Candidate, not ruling

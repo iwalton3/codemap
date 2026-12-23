@@ -2,7 +2,7 @@
 `references/shared.md` and cited, never restated, where it applies.
 
 - `W`, what would surprise the owner given their rulings: the opening summary's head and close
-  (ez-plan `Z3`), the final summary (ez-plan `Z14`, the coherence prompt), the `rests on:`
+  (ez-plan `Z3`), the final summary (ez-plan `Z16`, `prompts/summary.md`), the `rests on:`
   selection (`Q3`) and triage-review's route question (`R4`).
 - `Q3`'s `rests on:` line: a question whose recommendation or options rest on facts names them,
   checked before it is shown. The step sites checked below cite `Q3` for it; the opening, a process
@@ -17,10 +17,10 @@ import re
 import unittest
 
 from _repo import ROOT
+from _rules import ez_rule, rule_text
 
 SHARED = [os.path.join(ROOT, s, "references", "shared.md") for s in ("triage-review", "ez-plan")]
 EZ_CONTRACT = os.path.join(ROOT, "ez-plan", "references", "contract.md")
-TR_CONTRACT = os.path.join(ROOT, "triage-review", "references", "contract.md")
 
 
 def read(*parts):
@@ -49,19 +49,18 @@ def section(text, heading):
 
 
 def coherence_parts():
-    """`coherence.md` as (first message, second message, standalone form), `>` stripped, joined.
-    The standalone form is split off so it can neither satisfy nor break a second-message check."""
-    text = re.sub(r"^> ?", "", read("ez-plan", "prompts", "coherence.md"), flags=re.M)
-    first, _, rest = text.partition("**The second message**")
-    second, _, standalone = rest.partition("**The standalone form**")
-    return joined(first), joined(second), joined(standalone)
+    """(the check's brief, the summary's rules, the message that launches the summary), `>`
+    stripped, joined. The rules have had one home, `prompts/summary.md`, since 2026-12-14."""
+    strip = lambda text: joined(re.sub(r"^> ?", "", text, flags=re.M))
+    step = read("ez-plan", "steps", "3-plan.md")
+    launch = step[step.index("**Z16. The final summary**"):step.index("2. **Failed premises.**")]
+    return (strip(read("ez-plan", "prompts", "coherence.md")),
+            strip(read("ez-plan", "prompts", "summary.md")), strip(launch))
 
 
 def final_summary_paragraph():
-    """Z14's bullet on the final summary, up to the next bullet of Z14 at its own depth."""
-    m = re.search(r"^  - \*\*The final summary is what the owner reads.*?(?=^  - |\Z)",
-                  read(EZ_CONTRACT), re.S | re.M)
-    return joined(m.group(0)) if m else ""
+    """Z16, a rule of its own since 2026-12-21 and part of Z14 before."""
+    return ez_rule("Z16")
 
 
 class SurpriseHasOneHome(unittest.TestCase):
@@ -70,22 +69,17 @@ class SurpriseHasOneHome(unittest.TestCase):
             self.assertIn("What would surprise the owner", rule(read(path), "W"), path)
 
     def test_contract_sites_cite_it(self):
-        ez = read(EZ_CONTRACT)
-        for rid in ("Z3", "Z14"):
-            self.assertIn("`W`", rule(ez, rid), "ez-plan contract %s does not cite `W`" % rid)
+        self.assertIn("`references/shared.md` W", ez_rule("Z3"), "ez-plan Z3 does not cite `W`")
         self.assertIn("`W`", rule(read(SHARED[0]), "Q3"), "shared.md Q3 does not cite `W`")
-        self.assertIn("`references/shared.md` W", rule(read(TR_CONTRACT), "R4"),
-                      "triage-review contract R4 does not cite W")
+        self.assertIn("`references/shared.md` W", rule_text("triage-review", "R4"),
+                      "triage-review R4 does not cite W")
 
     def test_step_sites_cite_it(self):
         self.assertIn("`references/shared.md` W", section(read("ez-plan", "steps", "2-opening.md"), "The summary"))
-        self.assertIn("`references/shared.md` W", section(read("ez-plan", "steps", "3-plan.md"), "The coherence check"))
-        coherence = joined(read("ez-plan", "prompts", "coherence.md"))
+        coherence, rules, launch = coherence_parts()
         self.assertIn("references/shared.md", coherence, "the coherence agent is not given shared.md")
-        self.assertIn("`W`", coherence, "the coherence prompt's final summary does not cite W")
-        route = joined(read("triage-review", "steps", "4-route.md"))
-        self.assertRegex(route, r"\*\*In doubt between categories\*\*.*`references/contract.md` R4",
-                         "the route question does not cite R4")
+        self.assertIn("references/shared.md", launch, "the summary agent is not given shared.md")
+        self.assertIn("`W`", rules, "the final summary's rules do not cite W")
 
 
 class RestsOnIsInQ3(unittest.TestCase):
@@ -98,17 +92,14 @@ class RestsOnIsInQ3(unittest.TestCase):
     def test_question_sites_cite_q3(self):
         sites = [
             section(read("ez-plan", "steps", "3-plan.md"), "The questions"),
-            section(read("ez-plan", "steps", "3-plan.md"), "Plan with Artifact"),
+            joined(read("ez-plan", "steps", "page.md")),
             joined(read("triage-review", "steps", "4-route.md")),
             # node 4, round 2026-12-01-summaries-apply-sweep (I2)
-            joined(read("triage-review", "steps", "1-blame.md")),
+            joined(read("triage-review", "references", "claude-artifact.md")),
             # step 3 of round 2026-12-01-summaries-sweep-and-replay
             joined(read("triage-review", "steps", "diagnose-2-deposition-and-owner.md")),
             joined(read("triage-review", "steps", "diagnose-5-triage-and-relay.md")),
-            # the contradicted-measurement fork only: the final-summary paragraph after it
-            # also cites Q3, and would pass this before the fork is touched
-            section(read("ez-plan", "steps", "3-plan.md"), "The coherence check").split(
-                "**Then the final summary**")[0],
+            section(read("ez-plan", "steps", "3-plan.md"), "The coherence check"),
         ]
         for text in sites:
             self.assertIn("`rests on:`", text, text[:80])
@@ -150,14 +141,8 @@ class SummariesApplySweep(unittest.TestCase):
 
 
     def test_final_summary_sites_cite_their_home(self):  # I3, I7-I11
-        plan = section(read("ez-plan", "steps", "3-plan.md"), "The coherence check")
-        summary = plan[plan.index("**Then the final summary**"):]
-        self.assertIn("Z14 item 6", summary, "I7: the step restates Z14's placement instead")
         z14 = final_summary_paragraph()
-        reads = z14[z14.index("**What it reads**"):z14.index("**What it selects from**")]
-        self.assertNotIn("what the check reads", reads, "I8: Z14 overstates the summary's reading")
-        form = z14[z14.index("**Its form**"):z14.index("**Where it goes.**")]
-        self.assertIn("for the session", form, "I11: the rests-on lines read as shown")
+        self.assertIn("recorded, not shown", z14, "I11: the rests-on lines read as shown")
         if HAS_DESIGN:
             self.assertIn("owner-late", joined(read("DESIGN.md")), "I9")
         self.assertIn("final summary", joined(read("ez-plan", "prompts", "drafter.md")), "I10")
@@ -181,8 +166,8 @@ class SummariesSweepAndReplay(unittest.TestCase):
             w = rule(read(path), "W")
             self.assertIn("the close", w, path)
             self.assertIn("prior runs", w, path)
-        z3 = rule(read(EZ_CONTRACT), "Z3")
-        self.assertIn("`W`", z3[z3.index("**The close**"):], "Z3's close does not cite W")
+        z3 = ez_rule("Z3")
+        self.assertIn("`references/shared.md` W", z3[z3.index("**The close**"):], "Z3's close does not cite W")
 
     def test_q3_scope_and_record(self):  # step 1b
         for path in SHARED:
@@ -191,8 +176,8 @@ class SummariesSweepAndReplay(unittest.TestCase):
             self.assertIn("artifact's terms", q3, path)
 
     def test_express_goal_asked_alone(self):  # step 1c
-        for path in SHARED:
-            self.assertEqual(rule(read(path), "M").count("Ask it alone"), 1, path)
+        for skill in ("ez-plan", "triage-review"):
+            self.assertEqual(read(skill, "references", "express.md").count("Ask it alone"), 1, skill)
         if not HAS_DESIGN:
             return
         design = joined(read("DESIGN.md"))
@@ -204,7 +189,7 @@ class SummariesSweepAndReplay(unittest.TestCase):
         first, second, _ = coherence_parts()
         self.assertIn("`rests on:`", second, "I16: the summary's entries carry no rests-on line")
         self.assertIn("reopen", second, "I16: a failed premise is not reopened")
-        # Owner, 2026-12-03: the summary asks nothing; the paste-ready prompt follows it (Z4).
+        # Owner, 2026-12-03: the summary asks nothing; the paste-ready prompt follows it (Z16).
         self.assertIn("Ask nothing at its end", second, "the summary ends on a question again")
         self.assertNotIn("would refuse", second, "the refusal question is back")
         self.assertNotIn("Do not read other runs' `owner.md`", second, "D1: still blind")
@@ -213,10 +198,8 @@ class SummariesSweepAndReplay(unittest.TestCase):
         z14 = final_summary_paragraph()
         self.assertIn("`owner.md`", z14, "D2: the summary is not recorded in owner.md")
         self.assertNotIn("not in the final summary", z14, "D2: the left-out mark is back")
-        plan_step = section(read("ez-plan", "steps", "3-plan.md"), "The coherence check")
-        plan_step = plan_step[plan_step.index("**Then the final summary**"):]
-        self.assertIn("drafter", plan_step, "I4: the summary does not go through the drafter")
-        for text in (z14, plan_step, joined(read("ez-plan", "prompts", "coherence.md"))):
+        self.assertIn("drafter", z14, "I4: the summary does not go through the drafter")
+        for text in (z14, second):
             self.assertIn("under the run", text, "I5: the summary is not under the run line")
 
     def test_overviews_name_the_final_summary(self):  # step 4, I2
@@ -239,13 +222,17 @@ class SideEffectsOfRulings(unittest.TestCase):
     rulings that were not in front of the owner (owner: "the summary also states unexpected side
     effects of rulings against past rulings which were not in context at the time")."""
 
-    def test_z14_selects_side_effects_of_this_runs_answers(self):
+    def test_the_selection_rules_have_one_home(self):  # 2026-12-14
         z14 = final_summary_paragraph()
-        sel = z14[z14.index("**What it selects from**"):z14.index("**Premises.**")]
-        self.assertIn("side effect", sel, "Z14 item 3 does not select side effects of answers")
-        self.assertIn("in front of the owner", sel, "Z14 item 3 has no 'in front of' test")
-        self.assertNotIn("session showed", sel, "D-A: a report the session showed counts as in front")
-        self.assertIn("never in place of", sel, "the side effects may displace the decisions")
+        self.assertIn("`prompts/summary.md`", z14)
+        self.assertIn("side effect", z14)
+        _, rules, launch = coherence_parts()
+        self.assertIn("prompts/summary.md", launch)
+        for phrase in ("one moment", "possible disengagement", "counts as skimmed"):
+            self.assertIn(phrase, rules)
+            for where, text in (("Z14", z14), ("step 3", plan_step_summary()),
+                                ("coherence.md", coherence_parts()[0])):
+                self.assertNotIn(phrase, text, "%s restates a rule of summary.md" % where)
 
     def test_second_message_carries_the_side_effect_paragraph(self):
         _, second, _ = coherence_parts()
@@ -255,21 +242,18 @@ class SideEffectsOfRulings(unittest.TestCase):
         self.assertIn("already reports", second, "a side effect the summary reports twice")
 
     def test_plan_step_names_the_side_effects(self):
-        step = section(read("ez-plan", "steps", "3-plan.md"), "The coherence check")
-        step = step[step.index("**Then the final summary**"):]
-        self.assertIn("side effect", step)
+        self.assertIn("side effect", plan_step_summary())
 
 
 def z14_item(start, end=None):
-    """A numbered item of Z14's final-summary bullet, from its bold head to the next one's."""
+    """A numbered item of Z16, from its bold head to the next one's."""
     z14 = final_summary_paragraph()
     i = z14.index(start)
     return z14[i:z14.index(end, i)] if end else z14[i:]
 
 
 def plan_step_summary():
-    step = section(read("ez-plan", "steps", "3-plan.md"), "The coherence check")
-    return step[step.index("**Then the final summary**"):]
+    return ez_rule("Z16")
 
 
 class SummarySideEffectsSweep(unittest.TestCase):
@@ -278,8 +262,7 @@ class SummarySideEffectsSweep(unittest.TestCase):
     standards."* and *""Not ruled on" is more honest."*"""
 
     def test_d1_lookback_is_not_read(self):
-        self.assertNotIn("lookback", z14_item("**What it reads**", "**Premises.**"), "Z14 items 2-3")
-        self.assertNotIn("lookback", coherence_parts()[1], "second message")
+        self.assertNotIn("lookback", coherence_parts()[1], "summary.md")
         self.assertNotIn("lookback", plan_step_summary(), "3-plan's final-summary paragraph")
 
     def test_d1_changelog_drops_the_look_back(self):
@@ -290,22 +273,19 @@ class SummarySideEffectsSweep(unittest.TestCase):
         self.assertNotIn("look-back", entry)
 
     def test_da_shown_reports_are_skimmed(self):
-        self.assertNotIn("session showed", z14_item("**What it reads**", "**Premises.**"), "Z14")
-        self.assertNotIn("session showed", coherence_parts()[1], "second message")
+        self.assertNotIn("session showed", coherence_parts()[1], "summary.md")
         self.assertNotIn("you showed", plan_step_summary(), "3-plan")
 
     def test_d2_one_moment(self):
-        self.assertIn("one moment", z14_item("**What it selects from**", "**Premises.**"), "Z14")
-        self.assertIn("one moment", coherence_parts()[1], "second message")
+        self.assertIn("one moment", coherence_parts()[1], "summary.md")
 
     def test_d9_answers_by_kind_with_this_runs_late_answers(self):
         _, second, standalone = coherence_parts()
         self.assertNotIn("every answer `owner.md` records", second)
-        self.assertIn("<RECORD>/owner-late.md", second)
-        self.assertIn("<RECORD>/owner-late.md", standalone, "the standalone form's input list")
+        self.assertIn("<RECORD>/owner-late.md", standalone, "the launch message's input list")
 
     def test_a5_page_cards_and_data_are_recorded(self):
-        page = section(read("ez-plan", "steps", "3-plan.md"), "Plan with Artifact")
+        page = ez_rule("Z15")
         self.assertIn("each card's question", page)
         self.assertIn("decisions-r", page)
         contract = read(EZ_CONTRACT)
@@ -317,19 +297,18 @@ class SummarySideEffectsSweep(unittest.TestCase):
         self.assertIn("each entry it names a `rests on:`", second)
         self.assertNotIn("each decision it names a", second)
         dropped = "side effect whose premise fails is dropped"
-        self.assertIn(dropped, second, "second message")
-        self.assertIn(dropped, z14_item("**Premises.**", "**Its form**"), "Z14 item 4")
+        self.assertIn(dropped, second, "summary.md")
+        self.assertIn("side effect reported failed is dropped",
+                      z14_item("**Failed premises.**", "**Where it goes**"), "Z16")
 
     def test_db_silence_is_not_ruled_on(self):
-        self.assertIn("not ruled on", z14_item("**Shown**"), "Z14 item 7")
-        self.assertIn("not ruled on", coherence_parts()[1], "second message")
+        self.assertIn("**not ruled on**", z14_item("**The reply.**"), "Z16, *The reply*")
+        self.assertIn("not ruled on", coherence_parts()[1], "summary.md")
 
     def test_d3_side_effects_may_lead_but_never_displace(self):
-        sel = z14_item("**What it selects from**", "**Premises.**")
         second = coherence_parts()[1]
-        for where, text in (("Z14 item 3", sel), ("second message", second)):
-            self.assertNotIn("come after the decisions", text, where)
-            self.assertIn("never in place of", text, where)
+        self.assertNotIn("come after the decisions", second)
+        self.assertIn("never in place of", second)
 
     def test_ez_assess_supersession_needs_a_mark(self):
         rules = joined(read("ez-assess", "references", "rules.md"))
@@ -344,15 +323,13 @@ class SummarySideEffectsSweep(unittest.TestCase):
             self.assertIn("this run's `owner-late.md`", rule(read(path), "W"), path)
 
     def test_generic_assent_is_possible_disengagement(self):  # owner 2026-12-07, sweep A1
-        sel = z14_item("**What it selects from**", "**Premises.**")
-        self.assertIn("possible disengagement", sel)
         self.assertIn("possible disengagement", coherence_parts()[1])
 
-    def test_large_context_questions_are_asked_in_text(self):  # owner 2026-12-07, sweep A3
-        for path in SHARED:
-            self.assertIn("ask them in text", rule(read(path), "Q1"), path)
+    def test_large_context_questions_go_on_the_page(self):  # owner 2026-12-14, 2026-12-21: where many
+        self.assertIn("one set of many questions whose context won't fit a picker", ez_rule("Z15"))
         questions = section(read("ez-plan", "steps", "3-plan.md"), "The questions")
-        self.assertIn("in text", questions)
+        self.assertIn("a set of many questions goes on the page", questions)
+        self.assertIn("a few are asked as plain text", questions)
 
     def test_ez_assess_accepts_the_planning_skills_own_mark(self):  # post-apply sweep A2
         rules = joined(read("ez-assess", "references", "rules.md"))

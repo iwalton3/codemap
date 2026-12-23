@@ -22,6 +22,11 @@ class PageSnapshot(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         return json.loads(proc.stdout)
 
+    def test_a_set_of_questions_alone_does_not_say_nothing_is_waiting(self):  # ez-plan Z15, 2026-12-14
+        self.assertEqual(self.play("ez-plan/page.html", "decisions.json", "one-set"),
+                         {"card": True, "saysNothingWaiting": False, "countsTheAgent": False,
+                          "mentionsTheLog": False})
+
     def test_stale_snapshot_after_blur_keeps_typed_text(self):
         for page, data in PAGES:
             with self.subTest(page=page):

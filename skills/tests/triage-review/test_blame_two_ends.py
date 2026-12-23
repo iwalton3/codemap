@@ -1,6 +1,6 @@
 """Ruling (conversation 2026-09-21, from the `mpv-shim-todo` round): fixes on fixes is a
 relation with two ends -- this round's findings landing in an earlier round's fixes -- and
-`contract.md` R1 used to check only the second.
+R1 used to check only the second.
 
 Both ends failed once on the same round. `~/bookmarks/scripts/jellyfin-mpv-shim`,
 `.git/triage/2026-09-20-mpv-shim-todo/sort.md`: sixteen GitHub issues were run as findings,
@@ -9,8 +9,7 @@ line reached `565dd6d4`, whose message says "Both reported in the hand pass" and
 trailer test, while its diff only *moved* the statement into `_apply_resume_offset`. The
 session overturned that by hand, at the cost of reading the diff.
 
-Two checks here. The prose one pins that both ends are stated, in the contract and in the step
-that runs them. The git one pins the mechanism the step now leans on: `git blame -M` attributes
+Two checks here. The prose one pins that R1, in the step that runs it, states both ends. The git one pins the mechanism the step now leans on: `git blame -M` attributes
 a relocated line to the commit that wrote it, not to the one that carried it across. If that
 claim is false the instruction is wrong, so it is checked rather than asserted.
 
@@ -18,50 +17,35 @@ This says nothing about whether a round is classified correctly -- only that nei
 quietly go missing.
 """
 
-import os
 import unittest
 
-from _repo import SKILL_DIR, RepoCase
-
-CONTRACT = os.path.join(SKILL_DIR, "references", "contract.md")
-BLAME = os.path.join(SKILL_DIR, "steps", "1-blame.md")
+from _repo import RepoCase
+from _rules import rule_text
 
 
-def read(path):
-    """Flattened to one line. These files wrap at 100 columns, so a rule stated across a
-    line break is invisible to any needle written as one (CLAUDE.md, the sweep rule)."""
-    with open(path, encoding="utf-8") as fh:
-        # Bold is emphasis, not the rule: a needle pins wording, never markup.
-        return " ".join(fh.read().replace("**", "").split())
-
-
-def says(case, path, name, needle, why):
-    # assertIn on a whole file prints the whole file. Say what is missing instead.
-    case.assertTrue(needle in read(path), f"{name}: {why}\n  missing: {needle!r}")
+def says(case, needle, why):
+    # Bold is emphasis, not the rule: a needle pins wording, never markup.
+    case.assertTrue(needle in rule_text("triage-review", "R1").replace("**", ""),
+                    f"R1: {why}\n  missing: {needle!r}")
 
 
 class BothEndsStated(unittest.TestCase):
-    def test_contract_states_two_ends(self):
-        says(self, CONTRACT, "contract.md R1", "two ends",
-             "no longer says fixes on fixes has two ends")
-        says(self, CONTRACT, "contract.md R1", "not fixes on fixes whatever blame reaches",
+    def test_two_ends(self):
+        says(self, "two ends", "no longer says fixes on fixes has two ends")
+        says(self, "new work against existing code", "no longer checks where the findings came from")
+        says(self, "is fixes on fixes whatever blame reaches",
              "no longer exempts findings that are new work")
 
-    def test_contract_states_the_relocation_rule(self):
-        says(self, CONTRACT, "contract.md R1",
-             "wrote those lines rather than only moving them",
+    def test_the_relocation_rule(self):
+        says(self, "wrote those lines rather than only moving them",
              "no longer requires the blamed commit to have written the lines")
+        says(self, "blame with `-M -C -w`", "no longer tells blame to follow moved lines")
 
-    def test_step_runs_both_ends(self):
-        says(self, BLAME, "1-blame.md", "new work against existing code",
-             "no longer checks where the findings came from")
-        says(self, BLAME, "1-blame.md", "Blame with `-M -C -w`",
-             "no longer tells blame to follow moved lines")
-
-    def test_record_is_never_a_fix(self):
-        for path, name in ((CONTRACT, "contract.md"), (BLAME, "1-blame.md")):
-            says(self, path, name, "anything under a run's `RECORD`",
-                 "no longer exempts the run's own record from fixes on fixes")
+    def test_a_plan_commit_and_the_record_are_never_a_fix(self):
+        says(self, "A `Work-plan:` commit is not a review fix", "counts a plan's commit as a fix")
+        says(self, "anything under a run's `RECORD`",
+             "no longer exempts the run's own record from fixes on fixes")
+        says(self, "only where blame reaches the fix", "no longer splits a mixed commit")
 
 
 class MovedLineIsNotAuthorship(RepoCase):

@@ -4,11 +4,15 @@
 assumptions, suggestions, disputed items and anything else not landing now in `sort.md` touch. There
 is no plan yet, so err wide.
 
-**A fix lands now only when all of these hold** (`references/contract.md` P1): both sorters called
-it valid and an isolated defect — never a pattern, which the plan settles; both named what settles
-it and put it at level 6-8, with no level-5 fork; it is not marked "don't fix early" — a re-raise of
-a declined or fixed finding, or an item a previous ruling settles, always is — and carries no
-disagreement; it is outside that reach.
+**P1. A fix lands now only when all of these hold**:
+- both sorters called it valid and an isolated defect — never a pattern, which the plan settles;
+- both named what settles it and put it at level 6-8, with no level-5 fork: a level-5 change always
+  goes through a plan;
+- they disagree on none of it, and it is not marked **"don't fix early"**. Anything that went to the
+  arbitrator always is, whatever was ruled; so is a re-raise of a declined or fixed finding, and an
+  item a previous ruling settles, so that neither a ruling is overturned nor a fix that did not hold
+  re-applied without the owner;
+- it is outside that reach.
 
 Land each in the member that holds its lines, as its own commit whose message says it applies
 findings from run `<RECORD's directory name>`, ending with `Review-round: <RECORD's directory name>`
@@ -43,8 +47,10 @@ First, where `sort.md` names rules to raise, tell the owner in one line each: th
 finding that refuted it or tripped its falsifier. Then, from `sort.md`: the route's category, with
 its evidence where it is over-reification; each item carried as "may overturn `<run>`'s ruling"; and
 the residue *Look back* found — the previous round's never-planned findings not re-raised, listed
-once here and not carried again. Then invoke `/ez-plan --round <RECORD>` in this session, with every
-`--spec` this run was given (`references/contract.md` H), saying where `RECORD/open-decisions.md`
-holds open decisions to plan with the round, and stop when it returns. `ez-plan` settles what it
-can, writes the summary, decides with the owner whether anything is left for a plan, and plans,
-discusses or hands off. Write no summary, ask no planning question, and write no `plan.md` here.
+once here and not carried again.
+
+**H.** Then invoke `/ez-plan --round <RECORD>` in this session, with every `--spec` this run was
+given, saying where `RECORD/open-decisions.md` holds open decisions to plan with the round, and stop
+when it returns. `ez-plan` settles what it can, writes the summary, decides with the owner whether
+anything is left for a plan, and plans, discusses or hands off. Write no summary, ask no planning
+question, and write no `plan.md` here.

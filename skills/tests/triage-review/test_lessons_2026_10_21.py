@@ -9,6 +9,7 @@ import re
 import unittest
 
 from _repo import ROOT, SKILL_DIR
+from _rules import rule_text
 
 EZ = os.path.join(ROOT, "ez-plan")
 SHARED = os.path.join(SKILL_DIR, "references", "shared.md")
@@ -91,7 +92,7 @@ class TriageLookbackAndRoute(unittest.TestCase):
         self.assertIn("lookback.md", rule(read(SHARED), "K5"))
 
     def test_r4_names_the_three_categories(self):
-        r4 = rule(self.contract, "R4")
+        r4 = rule_text("triage-review", "R4")
         for category in ("Insufficient buildout", "Incoherent assumptions", "Over-reification"):
             self.assertIn(category, r4)
 

@@ -80,8 +80,8 @@ the owner's question after the deposition (`steps/diagnose-2-deposition-and-owne
    `<primary>/docs/postmortems/<UTC date>-<slug>.md` if `docs/` exists there, else
    `<primary>/POSTMORTEM-<UTC date>-<slug>.md`. Written into the working tree,
    **uncommitted**: a scratch path does not exist for the lead who has to read it.
-   For a versioned Artifact, the member is the replay: the report goes where `steps/1-blame.md` puts
-   it, never in the replay.
+   For a versioned Artifact, the member is the replay: the report goes where `references/artifacts.md`
+   puts it, never in the replay.
 
 4. **Name where each member's tests live**: the `--test` paths its checkpointed head holds
    (`git -C REPO cat-file -e <checkpointed sha>:<path>`), else its own `CLAUDE.md`, `AGENTS.md` or

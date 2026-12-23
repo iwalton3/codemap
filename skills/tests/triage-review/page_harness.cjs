@@ -47,7 +47,7 @@ class El {
   querySelector(sel){ return this.querySelectorAll(sel)[0] || null; }
 }
 const body = new El("body");
-for (const id of ["h1", "lede", "tally", "status", "stats", "main"]){ const e = new El("div"); e.id = id; body.append(e); }
+for (const id of ["h1", "lede", "lede-log", "tally", "status", "stats", "main"]){ const e = new El("div"); e.id = id; body.append(e); }
 const document = {
   activeElement: null,
   createElement: t => new El(t),
@@ -77,6 +77,8 @@ const DATA = {
   "decisions.json": { round: 1, decisions: [{ id: "D1", level: "5", title: "t", options: [{key: "a", label: "A"}] }] },
   "clusters.json": { clusters: [{ id: "C1", title: "t", set: "principle" }] },
 };
+// One set of planning questions sent to the page mid-run: no decisions, no log.
+if (scenario === "one-set") DATA["decisions.json"] = { round: 1, questions: [{ id: "D1", kind: "other", title: "t", situation: "s" }], decisions: [], log: [] };
 const window = { claude: { use: async k => k === "db" ? db : { id: async () => "me" } } };
 const fetch = async name => ({ ok: true, json: async () => DATA[name] });
 
@@ -91,6 +93,13 @@ const blur = t => { document.activeElement = null; t.fire("blur"); };
   if (!onSnap) throw new Error("page never subscribed to snapshots");
   const id = dataName === "decisions.json" ? "D1" : "C1";
   const pickField = dataName === "decisions.json" ? "pick" : "mark";
+  if (scenario === "one-set"){
+    const texts = [...body.walk()].map(e => e.textContent);
+    console.log(JSON.stringify({ card: !!card(id), saysNothingWaiting: texts.includes("Nothing is waiting on you in this pass."),
+      countsTheAgent: texts.includes("decided by the agent"),
+      mentionsTheLog: !document.getElementById("lede-log").hidden || texts.some(t => /flagged in the log/.test(t)) }));
+    return;
+  }
   const words = card(id).querySelector("textarea");
   const button = card(id).querySelectorAll("button").find(b => b.dataset.field === pickField);
   const lastFor = () => written.filter(w => w.path === "marks/" + id).pop()?.body || {};
