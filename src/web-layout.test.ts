@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 /**
  * An `<a>` that wraps block children must be given a block display.
@@ -94,4 +94,14 @@ test("…and the check could have failed: .flow-card without its display is caug
   const block = blockClasses(css);
   const bad = anchors(app).filter((a) => a.wrapsBlock && !a.classes.some((c) => block.has(c)));
   assert.ok(bad.some((a) => a.classes.includes("flow-card")), "the guard no longer detects the defect it was written for");
+});
+
+test("markdown is rendered from its tokens in one file, never as an HTML string", () => {
+  // `raw(marked.parse(text))` put whatever the text held into the page. web/markdown.js builds
+  // templates instead; a second use of marked would be a second answer.
+  const users = readdirSync("web").filter((f) => f.endsWith(".js") && /window\.marked|\bmarked\.(parse|parser|lexer|Marked|use)\w*\(/.test(readFileSync(`web/${f}`, "utf8")));
+  assert.deepEqual(users, ["markdown.js"]);
+  const source = readFileSync("web/markdown.js", "utf8");
+  assert.deepEqual(source.match(/\braw\((?!\))[^)]*\)/g), ["raw(markup)"], "raw() is for highlighted code only");
+  assert.doesNotMatch(source, /\.parse(Inline)?\(/);
 });

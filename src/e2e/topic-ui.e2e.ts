@@ -21,7 +21,7 @@ const LINKS = [
   `[bad-plain](${JS})`, `[bad-case](JaVaScRiPt:void(window.__xss=2))`, `[bad-entity](javascript&#58;void(window.__xss=2))`,
   `[bad-ref][r]`, `[bad-data](data:text/html,x)`, `[bad-vb](vbscript:x)`, `![bad-img](${JS})`,
   `[ok-web](https://example.com/a?b=1&c=2)`, `[ok-mail](mailto:a@example.com)`, `[ok-page](#/u/x)`, `[ok-file](docs/a.md)`,
-].join(" ") + `\n\n[r]: ${JS}`;
+].join(" ") + `\n\n[r]: ${JS}\n\nreturns List<Fee> & more\n\n\`\`\`js\nconst a = '<img src=x onerror="window.__xss=3">';\n\`\`\``;
 
 describe("review topic page", { skip: pw ? false : "playwright not resolvable (set CODEMAP_E2E_PLAYWRIGHT)" }, () => {
   let root: string, side: string, server: Server, browser: any, universe: string, walk1: string, walk2: string, findingId: string;
@@ -84,12 +84,13 @@ describe("review topic page", { skip: pw ? false : "playwright not resolvable (s
       assert.equal(href("ok-page"), "#/u/x");
       assert.equal(href("ok-file"), "docs/a.md");
       for (const l of links) assert.ok(["http:", "https:", "mailto:", ":", ""].includes(l.protocol), `${l.text}: ${l.href}`);
-      for (const text of ["bad-plain", "bad-case", "bad-ref"]) {
-        const link = page.locator("main .wkprose a", { hasText: text });
-        assert.equal(await link.count(), 1, `${text} keeps its text`);
-        await link.dispatchEvent("click");
-      }
-      assert.ok(!/javascript:/i.test(await page.locator("main .wkprose img").first().getAttribute("src") ?? ""), "an image source too");
+      assert.deepEqual(links.filter((l) => l.text.startsWith("bad-")), [], "an address that is no web page or mail is no link");
+      const prose = await page.textContent("main .wkprose");
+      for (const text of ["bad-plain", "bad-case", "bad-entity", "bad-ref", "bad-data", "bad-vb", "bad-img"]) assert.match(prose, new RegExp(text), `${text} keeps its text`);
+      assert.equal(await page.locator("main .wkprose img").count(), 0, "an image source too");
+      assert.match(prose, /returns List<Fee> & more/, "a type parameter is not a tag, and & is shown once");
+      assert.equal(await page.locator("main .wkprose pre code .hljs-keyword").count(), 1, "a fenced block is highlighted");
+      assert.match(await page.textContent("main .wkprose pre"), /<img src=x onerror/, "and its text escaped");
       assert.equal(await page.evaluate(() => (window as any).__xss), undefined, "nothing ran");
     } finally { await page.close(); }
   });

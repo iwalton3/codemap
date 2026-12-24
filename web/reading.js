@@ -578,7 +578,7 @@ export function stepView(c, u, step) {
 }
 
 function walkBlockView(c, u, block, steps, missingTip) {
-  if (block.kind === 'prose') return html`<div class="wkprose"><md-content text="${block.text}" untrusted="${true}"></md-content></div>`;
+  if (block.kind === 'prose') return html`<div class="wkprose"><md-content text="${block.text}"></md-content></div>`;
   const step = steps.get(block.anchorId);
   if (!step) return html`<div class="wkprose warn">${missingTip(block.anchorId)}</div>`;
   const members = c.membersOf ? c.membersOf(block.anchorId) : [];
@@ -629,7 +629,7 @@ export function walkFeaturesView(c, u, w, opts) {
         ${when(f.unstated, () => html`<span class="wkunstated" title="${opts.tips.unstated}">not in the spec</span>`)}
         <span class="dim">${f.chapters.length} chapter(s)</span>
       </div>
-      <div class="wkfsummary"><md-content text="${f.summary}" untrusted="${true}"></md-content></div>
+      <div class="wkfsummary"><md-content text="${f.summary}"></md-content></div>
       ${each(f.chapters, ch => walkChapterView(c, u, ch, steps, opts.stale.has(ch.id), opts.moved.has(ch.id), opts.tips), ch => ch.id)}
     </section>`, f => f.id)}
     ${when(uncovered.length, () => html`<section class="prchapter wkuncovered">

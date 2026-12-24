@@ -28,6 +28,7 @@ import { enableRouting } from './vendor/vdx/router.js';
 // with no console output. Both now import `./core.js`, which imports neither.
 // `src/import-cycles.test.ts` walks `web/` and fails if the edge comes back.
 import './shared.js';
+import './markdown.js';
 import { standardUrl, rulesUrl, branchUrl, auditUrl, conformanceUrl, servedNote } from './standard.js';
 import { decisionsUrl } from './decisions.js';
 import { repairsUrl } from './repairs.js';
@@ -339,52 +340,6 @@ const reviewHeat = (rev) => {
   return html`<span class="rheat ${rev.codeReverted ? 'has-reverted' : ''}" title="${tip}">${track(rev.logical, rev.logicalStale)}${track(rev.code, rev.codeStale)}</span>`;
 };
 const revDot = (state, actor, via) => html`<span class="rd ${state === 'reviewed' ? (via === 'unverifiable' ? 'unverifiable' : via === 'reverted' ? 'reverted' : actor === 'agent' ? 'checked' : 'done') : state === 'stale' ? 'stale' : ''}" title="${state}${via && VIA_TIP[via] ? VIA_TIP[via] : ''}"></span>`;
-
-// --- markdown ----------------------------------------------------------------
-// Content is authored by the documenting agent / developers (internal, trusted).
-const SAFE_LINK = new Set(['http:', 'https:', 'mailto:']);
-/** Untrusted markdown needs no HTML to make a `javascript:` link. Read off the parsed elements, where
- *  entities are decoded, and resolved as the browser would; a refused link keeps its text.
- *  @param {string} markup */
-const dropUnsafeLinks = (markup) => {
-  const tpl = document.createElement('template');
-  tpl.innerHTML = markup;
-  for (const el of tpl.content.querySelectorAll('[href], [src]')) {
-    for (const name of ['href', 'src']) {
-      const url = el.getAttribute(name);
-      if (url === null) continue;
-      let safe = false;
-      try { safe = SAFE_LINK.has(new URL(url, window.location.href).protocol); } catch {}
-      if (!safe) el.removeAttribute(name);
-    }
-  }
-  return tpl.innerHTML;
-};
-class MdContent extends Component {
-  static props = { text: '', untrusted: false };
-  // Syntax-highlight any fenced code blocks marked produced (it doesn't itself).
-  hl() {
-    if (!window.hljs) return;
-    /** @type {NodeListOf<HTMLElement>} */ (this.querySelectorAll('pre code')).forEach((el) => {
-      if (!el.dataset.highlighted) { try { window.hljs?.highlightElement(el); } catch {} }
-    });
-  }
-  afterRender() { this.hl(); }
-  async propsChanged() { await this.nextRender(); this.hl(); }
-  template() {
-    let t = this.props.text || '';
-    // Node bodies are authored by the documenting agent or a developer — trusted.
-    // Spec prose read off a PR branch is not: it is written by whoever opened the
-    // pull request, and marked has had no sanitizer since v5, so inline HTML would
-    // execute against this same-origin unauthenticated API. Escaping the angle
-    // brackets before parsing kills embedded HTML and leaves markdown intact; its links
-    // are checked after.
-    if (this.props.untrusted) t = t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const markup = window.marked ? window.marked.parse(t) : t;
-    return html`<div class="md">${raw(this.props.untrusted ? dropUnsafeLinks(markup) : markup)}</div>`;
-  }
-}
-defineComponent('md-content', MdContent);
 
 // --- header ------------------------------------------------------------------
 // The view bar. A third entry is the `views` key gating the link: the matrix,
@@ -4162,7 +4117,7 @@ class PrStoryPage extends Component {
       </div>
       ${this.promoteFormEl(u, ch)}
       ${when(open, () => html`<div class="prcbody">
-        ${when(ch.source === 'spec' && ch.prose, () => html`<md-content text="${ch.prose}" untrusted="${true}"></md-content>`)}
+        ${when(ch.source === 'spec' && ch.prose, () => html`<md-content text="${ch.prose}"></md-content>`)}
         ${when(ch.source !== 'spec', () => html`<div class="dim prorphan">${ch.prose}</div>`)}
         ${each(ch.steps, s => this.stepEl(u, s), s => s.anchorId)}
       </div>`)}
