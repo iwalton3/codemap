@@ -10,6 +10,8 @@ _2026-07-15 re-vendor: framework.js + router.js updated with fixes for dynamic-S
 
 _2026-12-10 re-vendor: framework.js + router.js and both `.d.ts` from vdx-web v1.3.0 (`d94f19df`, public main). sha256: framework.js `acc4d6c80055300a540725c577006dd385bd4197f5e4e9186a4c6c8741277f15`, router.js `81b67e6add80ab79d516a2e00605bd1d8893734873764076beea4801bb2f19bf`._
 
+_2026-12-23 re-vendor: framework.js + router.js from vdx-web v1.3.1 (`cf91f3f8`), security fixes; the `.d.ts` files did not change. It replaces a build from before the 1.3.0 release. sha256: framework.js `f52c87c9d7881d53a95acb783ce2fbe144ce353630482624442ac08921364a43`, router.js `2d867be9f3a34d95090c215a8c7a60c23d576886fbed7977cbe16dde369b2320`._
+
 ## Type declarations
 
 `framework.d.ts` / `router.d.ts` are copied from `/working/vdx-web/lib/` (the
