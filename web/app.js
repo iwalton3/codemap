@@ -342,6 +342,24 @@ const revDot = (state, actor, via) => html`<span class="rd ${state === 'reviewed
 
 // --- markdown ----------------------------------------------------------------
 // Content is authored by the documenting agent / developers (internal, trusted).
+const SAFE_LINK = new Set(['http:', 'https:', 'mailto:']);
+/** Untrusted markdown needs no HTML to make a `javascript:` link. Read off the parsed elements, where
+ *  entities are decoded, and resolved as the browser would; a refused link keeps its text.
+ *  @param {string} markup */
+const dropUnsafeLinks = (markup) => {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = markup;
+  for (const el of tpl.content.querySelectorAll('[href], [src]')) {
+    for (const name of ['href', 'src']) {
+      const url = el.getAttribute(name);
+      if (url === null) continue;
+      let safe = false;
+      try { safe = SAFE_LINK.has(new URL(url, window.location.href).protocol); } catch {}
+      if (!safe) el.removeAttribute(name);
+    }
+  }
+  return tpl.innerHTML;
+};
 class MdContent extends Component {
   static props = { text: '', untrusted: false };
   // Syntax-highlight any fenced code blocks marked produced (it doesn't itself).
@@ -359,9 +377,11 @@ class MdContent extends Component {
     // Spec prose read off a PR branch is not: it is written by whoever opened the
     // pull request, and marked has had no sanitizer since v5, so inline HTML would
     // execute against this same-origin unauthenticated API. Escaping the angle
-    // brackets before parsing kills embedded HTML and leaves markdown intact.
+    // brackets before parsing kills embedded HTML and leaves markdown intact; its links
+    // are checked after.
     if (this.props.untrusted) t = t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    return html`<div class="md">${raw(window.marked ? window.marked.parse(t) : t)}</div>`;
+    const markup = window.marked ? window.marked.parse(t) : t;
+    return html`<div class="md">${raw(this.props.untrusted ? dropUnsafeLinks(markup) : markup)}</div>`;
   }
 }
 defineComponent('md-content', MdContent);

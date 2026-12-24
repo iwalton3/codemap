@@ -15,6 +15,14 @@ import { discard } from "../test-tmp.js";
 
 const pw = resolvePlaywright();
 
+/** Markdown links need no HTML, so escaping it does not stop a script URL. */
+const JS = "javascript:void(window.__xss=2)";
+const LINKS = [
+  `[bad-plain](${JS})`, `[bad-case](JaVaScRiPt:void(window.__xss=2))`, `[bad-entity](javascript&#58;void(window.__xss=2))`,
+  `[bad-ref][r]`, `[bad-data](data:text/html,x)`, `[bad-vb](vbscript:x)`, `![bad-img](${JS})`,
+  `[ok-web](https://example.com/a?b=1&c=2)`, `[ok-mail](mailto:a@example.com)`, `[ok-page](#/u/x)`, `[ok-file](docs/a.md)`,
+].join(" ") + `\n\n[r]: ${JS}`;
+
 describe("review topic page", { skip: pw ? false : "playwright not resolvable (set CODEMAP_E2E_PLAYWRIGHT)" }, () => {
   let root: string, side: string, server: Server, browser: any, universe: string, walk1: string, walk2: string, findingId: string;
 
@@ -38,7 +46,7 @@ describe("review topic page", { skip: pw ? false : "playwright not resolvable (s
     await ops.topicDefine(root, { slug: "fees", title: "Fee rules", selector: { paths: ["src/fees.ts"] } });
     // Prose arrives through the team's sidecar: HTML in it is text, never markup (R2).
     const features = [{ title: "Fees", summary: "how a **fee** is computed", chapters: [{ title: "the class", blocks: [
-      { kind: "prose" as const, text: 'Read the class; calc is the whole rule. <b>bold-probe</b> <img src=x onerror="window.__xss=1">' },
+      { kind: "prose" as const, text: 'Read the class; calc is the whole rule. <b>bold-probe</b> <img src=x onerror="window.__xss=1">\n\n' + LINKS },
       { kind: "symbol" as const, anchorId: fees }] }] }];
     walk1 = ((await ops.topicWalkthroughSet(root, "fees", features)) as { walk: string }).walk;
     walk2 = ((await ops.topicWalkthroughSet(root, "fees", features, { whole: true })) as { walk: string }).walk;
@@ -61,6 +69,29 @@ describe("review topic page", { skip: pw ? false : "playwright not resolvable (s
     await browser?.close();
     server?.stop();
     discard(root); discard(side);
+  });
+
+  test("a link in untrusted prose cannot run a script, and an ordinary one still works", async () => {
+    const page = await browser.newPage();
+    try {
+      await page.goto(`${server.url}/#/u/${universe}/topic/fees/?walk=${walk1}`, { waitUntil: "networkidle" });
+      await page.waitForSelector("main .wkprose a", { timeout: 15_000 });
+      const links: { text: string; href: string | null; protocol: string }[] = await page.$$eval("main .wkprose a",
+        (as: any[]) => as.map((a) => ({ text: a.textContent, href: a.getAttribute("href"), protocol: a.protocol })));
+      const href = (text: string) => links.find((l) => l.text === text)?.href;
+      assert.equal(href("ok-web"), "https://example.com/a?b=1&c=2");
+      assert.equal(href("ok-mail"), "mailto:a@example.com");
+      assert.equal(href("ok-page"), "#/u/x");
+      assert.equal(href("ok-file"), "docs/a.md");
+      for (const l of links) assert.ok(["http:", "https:", "mailto:", ":", ""].includes(l.protocol), `${l.text}: ${l.href}`);
+      for (const text of ["bad-plain", "bad-case", "bad-ref"]) {
+        const link = page.locator("main .wkprose a", { hasText: text });
+        assert.equal(await link.count(), 1, `${text} keeps its text`);
+        await link.dispatchEvent("click");
+      }
+      assert.ok(!/javascript:/i.test(await page.locator("main .wkprose img").first().getAttribute("src") ?? ""), "an image source too");
+      assert.equal(await page.evaluate(() => (window as any).__xss), undefined, "nothing ran");
+    } finally { await page.close(); }
   });
 
   test("a chapter signed in walk 1 stays signed there across a reload, and walk 2 has its own state", async () => {
